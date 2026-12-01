@@ -140,7 +140,7 @@ footer.bar #share { min-height: 48px; flex: none; }
 
 <!-- v1.12: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.15 · Developed by Gerald Pakree</small></div></div>
+  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.16 · Developed by Gerald Pakree</small></div></div>
   <div class="status" aria-live="polite">
     <span class="pill" id="pill-checks">Checks 0/6</span>
     <span class="pill" id="pill-photos">0 photos</span>
@@ -154,6 +154,7 @@ footer.bar #share { min-height: 48px; flex: none; }
       <label for="find">Find store (ship-to list)</label>
       <input type="text" id="find" placeholder="e.g. Foschini La Lucia or B000477" autocomplete="off" enterkeyhint="search">
       <ul class="results" id="results" hidden></ul>
+      <div class="hint" id="shiplist" style="font-size:12px;opacity:.75;margin-top:4px"></div>
     </div>
     <div class="field"><label for="f-store">Store name</label><input type="text" id="f-store" autocomplete="off"></div>
     <div class="field"><label for="f-division">Division name</label><input type="text" id="f-division" autocomplete="off" list="divisions"></div>
@@ -576,8 +577,29 @@ function renderGeneral() {
 
 /* ---------- step 1: details + ship-to search ---------- */
 let STORES = null;
+/* v1.16: the store list - the Nav ship-to list the Admin uploads in Manage users (script 2.33), kept on the phone for
+   offline use, together with the list built into the app (nothing goes missing). Only phones logged in to BCX Field
+   Apps can download it; the rest keep the built-in list. */
+let SHIP = null;
+const svDb = () => new Promise((ok, no) => { const r = indexedDB.open("sv-db", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const svGet = async k => { const d = await svDb(); return new Promise(ok => { const r = d.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => { d.close(); ok(r.result); }; r.onerror = () => { d.close(); ok(null); }; }); };
+const svPut = async (k, v) => { const d = await svDb(); return new Promise(ok => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => { d.close(); ok(); }; t.onerror = () => { d.close(); ok(); }; }); };
+function shipLine() { const el = document.getElementById("shiplist"); if (!el) return;
+  el.textContent = SHIP && SHIP.list ? `Store list: Nav ship-to list of ${SHIP.at ? SHIP.at.slice(0, 10).split("/").reverse().join("/") : ""} (${SHIP.list.length.toLocaleString("en-ZA")} stores) plus the built-in list` : "Store list: the one built into the app"; }
+(async () => {
+  try { SHIP = (await svGet("shipto")) || null; if (SHIP) STORES = null; } catch (e) {}
+  shipLine();
+  let s = null; try { s = JSON.parse(localStorage.getItem("ct-session") || "null"); } catch (e) {}
+  if (!s || !s.token || !navigator.onLine) return;
+  try { const api = (() => { try { return JSON.parse(localStorage.getItem("ct-api") || "null"); } catch (e) { return null; } })() || "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+    const r = await fetch(api, {method: "POST", body: JSON.stringify({action: "shipToGet", token: s.token, have: SHIP && SHIP.ver || ""}), redirect: "follow"}), j = await r.json();
+    if (j.ok && j.list) { SHIP = {ver: j.ver, at: j.at, list: j.list}; STORES = null; await svPut("shipto", SHIP); shipLine(); } } catch (e) { /* offline or not allowed: keep what we have */ }
+})();
 function stores() {
-  if (!STORES) STORES = STORES_RAW.split("\n").map(l => { const [n, c] = l.split("\t"); return {n, c, k: (n + " " + c).toLowerCase().replace(/[^a-z0-9@ ]/g, " ")}; });
+  if (!STORES) { const seen = new Set(), out = [], add = (n, c) => { const k = (n + "|" + (c || "")).toUpperCase(); if (!n || seen.has(k)) return; seen.add(k); out.push({n, c: c || "", k: (n + " " + (c || "")).toLowerCase().replace(/[^a-z0-9@ ]/g, " ")}); };
+    if (SHIP && SHIP.list) SHIP.list.forEach(x => add(x[0], x[1]));
+    STORES_RAW.split("\n").forEach(l => { const [n, c] = l.split("\t"); add(n, c); });
+    STORES = out; }
   return STORES;
 }
 const title = s => s.toLowerCase().replace(/\s+/g, " ").trim().replace(/(^|[\s(\/-])([a-z])/g, (m, a, b) => a + b.toUpperCase());
@@ -919,7 +941,7 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.15: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.16: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
