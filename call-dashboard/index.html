@@ -110,11 +110,13 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 .ct .meta { color: var(--muted); font-size: 12.5px; } .ct .tg { white-space: nowrap; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Call Dashboard</b><p class="small" style="margin:0" id="gate-t">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
-<header class="top"><div class="wrap wide"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Call Dashboard</b><small>v1.1 · Dispatch Board + Call Attendance · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap wide"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Call Dashboard</b><small>v1.2 · Dispatch Board + Call Attendance · Developed by Gerald Pakree</small></div></div></header>
 <main class="wrap wide" id="app" hidden>
   <div id="v-list" style="display:grid;gap:14px">
     <section class="card">
       <div class="src" id="src"></div>
+      <div class="row"><span class="seg" id="side"></span><span class="seg" id="alloc"></span></div>
+      <div class="small" id="bnote" hidden>Buckets show once a GL drops the next Dispatch Board in Spares Request.</div>
       <div class="row"><button class="btn small" id="refresh">Refresh</button><select class="f" id="who"></select><span class="seg" id="view"></span></div>
       <div class="msg" id="lmsg"></div>
     </section>
@@ -127,7 +129,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <div><button class="btn small" id="back">‹ Dashboard</button></div>
     <div id="call" style="display:grid;gap:14px"></div>
   </div>
-  <div class="foot">Call Dashboard v1.1 · Developed by Gerald Pakree</div>
+  <div class="foot">Call Dashboard v1.2 · Developed by Gerald Pakree</div>
 </main>
 <script>/* BCX Call Dashboard v1.0
    The Dispatch Board with each engineer's progress from Call Attendance: accepted with an ETA, on route, on site,
@@ -136,9 +138,12 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
    is the same copy the other apps use (shared when a GL drops it in Spares Request).
    Testing: Gerald only, like Call Attendance. A call opens in Call Attendance from here (call-attendance/?so=).
    v1.1: opens on the List view - a table on a PC (SO, site, engineer, step, ETA, SLA, progress), rows on a phone;
-         "By engineer" is still there. Click a column heading to sort. */
+         "By engineer" is still there. Click a column heading to sort.
+   v1.2: Engineer calls and Buckets apart - a call with an Allocation Area Code on the Dispatch Board is a bucket, a
+         blank one is for the engineers. Engineer calls is the default; Buckets groups by bucket. Counts follow the tab.
+         All / Allocated / Not allocated filter (replaces "Not allocated" in the engineer list). */
 "use strict";
-const VER = "1.1";
+const VER = "1.2";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = {get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
@@ -161,6 +166,7 @@ const nice = s => { const d = toD(s); return d ? `${pad(d.getDate())} ${MON[d.ge
 const span = ms => { const m = Math.round(Math.abs(ms) / 6e4); return m < 60 ? m + " min" : m < 48 * 60 ? Math.floor(m / 60) + " h " + pad(m % 60) : Math.round(m / 1440) + " days"; };
 
 let SESS = null, VIEW = "list", CUR = null;
+let SIDE = ls.get("cd-side") || "eng", ALLOC = ls.get("cd-alloc") || "all";   // v1.2: eng = engineer calls, bkt = buckets; all / yes / no
 let FILT = ls.get("cd-filt") || "all", LAY = ls.get("cd-lay2") || "list", SORT = ls.get("cd-sort") || "";   // v1.1: List first
 const me = () => (SESS && SESS.user) || {};
 const users = () => (SESS && SESS.users) || [];
@@ -170,6 +176,9 @@ const board = () => ls.get("sr-board");
 const BCOL = ["so", "ref", "date", "ship", "code", "res", "mach", "rep", "tech", "note", "sla"];
 const brow = r => { const o = {}; BCOL.forEach((k, i) => o[k] = r[i] == null ? "" : r[i]); o.full = Array.isArray(r[11]) ? r[11] : null; return o; };
 const fullCols = B => { const c = B && B.cols || [], i = c.indexOf("full"); return i < 0 ? [] : c.slice(i + 1); };
+// v1.2: the call's bucket (Allocation Area Code); blank = an engineer call. Needs a board dropped from Spares Request 2.11+
+const bucketOf = c => { const cols = fullCols(board()), i = cols.indexOf("Allocation Area Code"); return c.full && i >= 0 ? String(c.full[i] || "").trim() : ""; };
+const hasBuckets = () => fullCols(board()).includes("Allocation Area Code");
 const statuses = () => (ls.get("cd-status") || {}).list || [];
 
 /* ---------- what each call is doing ---------- */
@@ -182,7 +191,7 @@ function statusMap() {
 const STAGE = {none: "Not started", accepted: "Accepted", enroute: "On route", onsite: "On site", done: "Completed", updated: "Updated"};
 function view(c, s) {
   const stage = s && STAGE[s.stage] ? s.stage : "none", sla = toD(c.sla), eta = s && toD(s.eta), now = Date.now();
-  const v = {c, s, stage, sla, eta, eng: (s && s.eng) || c.res, tags: [], risk: false, line: ""};
+  const v = {c, s, stage, sla, eta, eng: (s && s.eng) || c.res, tags: [], risk: false, line: "", bucket: bucketOf(c)};
   const slaLeft = sla ? sla - now : null;
   if (stage === "none") { v.line = c.tech ? "FMX: " + c.tech : "Not accepted in Call Attendance"; if (sla && slaLeft < 0) v.risk = true; }
   else if (stage === "accepted") { v.line = `Accepted ${when(s.accepted)} · ETA ${when(s.eta)}${s.etaChanges ? ` (changed ${s.etaChanges}x)` : ""}`; if (eta && sla && eta > sla && slaLeft > 0) { v.risk = true; v.tags.push(["late", "ETA after SLA by " + span(eta - sla)]); } else if (eta && eta < now) { v.risk = true; v.tags.push(["late", "Past ETA, not left"]); } }
@@ -219,11 +228,17 @@ function renderList() {
   const B = board(), C = ls.get("cd-status"), live = C && C.at && Date.now() - C.at < 3 * 6e4 && navigator.onLine;
   $("src").innerHTML = (B ? `Dispatch Board <b>${esc(nice(B.exported))}</b>${ageTag(toD(B.exported), 4, 24)} · ${B.rows.length} calls` : "<b>No Dispatch Board on this device yet.</b> Tap Refresh.")
     + `<br><span class="live${live ? "" : " off"}"></span>${C && C.at ? (live ? "Live" : "Offline") + " · statuses from " + esc(hm(new Date(C.at))) + (today(new Date(C.at)) ? "" : " " + esc(new Date(C.at).toLocaleDateString("en-ZA"))) : "No statuses yet – tap Refresh"}`;
-  const all = allViews(), w = ls.get("cd-who") || "*";
+  const all = allViews(); let w = ls.get("cd-who") || "*"; if (w === "-") { w = "*"; ALLOC = "no"; ls.set("cd-who", w); }
   const engs = [...new Set(all.map(v => v.eng).filter(Boolean))].sort((a, b) => String(nameOf(a)).localeCompare(nameOf(b)));
-  $("who").innerHTML = `<option value="*">All engineers</option><option value="-"${w === "-" ? " selected" : ""}>Not allocated</option>` + engs.map(c => `<option value="${esc(c)}"${c === w ? " selected" : ""}>${esc(nameOf(c))}</option>`).join("");
-  $("view").innerHTML = [["list", "List"], ["eng", "By engineer"]].map(([k, t]) => `<button type="button" data-lay="${k}" class="${LAY === k ? "on" : ""}">${t}</button>`).join("");
-  const mine = all.filter(v => w === "*" || (w === "-" ? !v.eng : v.eng === w));
+  $("who").innerHTML = `<option value="*">All engineers</option>` + engs.map(c => `<option value="${esc(c)}"${c === w ? " selected" : ""}>${esc(nameOf(c))}</option>`).join("");
+  $("view").innerHTML = [["list", "List"], ["eng", SIDE === "bkt" ? "By bucket" : "By engineer"]].map(([k, t]) => `<button type="button" data-lay="${k}" class="${LAY === k ? "on" : ""}">${t}</button>`).join("");
+  const open = v => !v.offBoard && !isDone(v), onSide = v => SIDE === "bkt" ? !!v.bucket : !v.bucket;
+  $("side").innerHTML = [["eng", `Engineer calls (${all.filter(v => !v.bucket && open(v)).length})`], ["bkt", `Buckets (${all.filter(v => v.bucket && open(v)).length})`]].map(([k, t]) => `<button type="button" data-side="${k}" class="${SIDE === k ? "on" : ""}">${t}</button>`).join("");
+  const sideL = all.filter(onSide);
+  $("alloc").innerHTML = [["all", "All"], ["yes", `Allocated (${sideL.filter(v => v.eng && open(v)).length})`], ["no", `Not allocated (${sideL.filter(v => !v.eng && open(v)).length})`]].map(([k, t]) => `<button type="button" data-alloc="${k}" class="${ALLOC === k ? "on" : ""}">${t}</button>`).join("");
+  $("bnote").hidden = hasBuckets() || !board();
+  if (ALLOC === "no") $("who").value = "*"; $("who").disabled = ALLOC === "no";
+  const mine = sideL.filter(v => (ALLOC === "all" || (ALLOC === "yes" ? !!v.eng : !v.eng)) && (ALLOC === "no" || w === "*" || v.eng === w));
   $("sum").innerHTML = KINDS.map(([k, t, cls]) => `<button type="button" data-f="${k}" class="${cls}${FILT === k ? " on" : ""}"><b>${mine.filter(v => inKind(v, k)).length}</b><span>${t}</span></button>`).join("");
   $("filt").innerHTML = KINDS.map(([k, t]) => `<button type="button" data-f="${k}" class="${FILT === k ? "on" : ""}">${t}</button>`).join("");
   const q = ($("q").value || "").trim().toUpperCase(), tk = q.split(/\s+/).filter(Boolean);
@@ -233,23 +248,23 @@ function renderList() {
   const row = (v, who) => `<button type="button" class="cl s-${v.stage}" data-so="${esc(v.c.so)}">
       <div class="t"><span class="so">${esc(v.c.so)}</span><span class="site">${esc(v.c.ship || "")}</span></div>
       <div class="tags"><span class="tg ${STCLS[v.stage]}">${STAGE[v.stage]}</span>${v.tags.map(([k, t]) => `<span class="tg ${k}">${esc(t)}</span>`).join("")}${v.offBoard ? '<span class="tg">Off the board</span>' : ""}</div>
-      <div class="meta">${esc(v.line)}${who ? " · " + esc(nameOf(v.eng) || "Not allocated") : ""}${v.c.mach ? " · " + esc(v.c.mach) : ""}</div></button>`;
+      <div class="meta">${v.bucket ? "Bucket " + esc(v.bucket) + " · " : ""}${esc(v.line)}${who ? " · " + esc(nameOf(v.eng) || "Not allocated") : ""}${v.c.mach ? " · " + esc(v.c.mach) : ""}</div></button>`;
   const el = $("board"); el.className = LAY === "list" ? "list" : "";
   if (!list.length) { el.innerHTML = `<div class="empty">${B ? "No calls here." : "Tap Refresh to get the Dispatch Board."}</div>`; return; }
   if (LAY === "list") {   // v1.1: a table on a PC, rows on a phone
     if (innerWidth < 760) { el.innerHTML = `<div class="eng">${list.map(v => row(v, true)).join("")}</div>`; return; }
-    const COLS = [["so", "SO"], ["site", "Site"], ["eng", "Engineer"], ["stage", "Step"], ["eta", "ETA"], ["sla", "SLA"], ["note", "Progress"]];
-    const key = {so: v => v.c.so, site: v => v.c.ship, eng: v => nameOf(v.eng) || "~", stage: v => ORD[v.stage], eta: v => v.s && v.s.eta || "~", sla: v => v.c.sla || "~", note: v => v.line};
+    const COLS = [["so", "SO"], ["site", "Site"]].concat(SIDE === "bkt" ? [["bucket", "Bucket"]] : []).concat([["eng", "Engineer"], ["stage", "Step"], ["eta", "ETA"], ["sla", "SLA"], ["note", "Progress"]]);
+    const key = {bucket: v => v.bucket, so: v => v.c.so, site: v => v.c.ship, eng: v => nameOf(v.eng) || "~", stage: v => ORD[v.stage], eta: v => v.s && v.s.eta || "~", sla: v => v.c.sla || "~", note: v => v.line};
     const L = SORT && key[SORT] ? list.slice().sort((a, b) => { const x = key[SORT](a), y = key[SORT](b); return typeof x === "number" ? x - y : String(x).localeCompare(String(y)); }) : list;
     el.innerHTML = `<div class="tw"><table class="ct"><thead><tr>${COLS.map(([k, t]) => `<th data-sort="${k}" class="${SORT === k ? "on" : ""}">${t}${SORT === k ? " ▴" : ""}</th>`).join("")}</tr></thead><tbody>${L.map(v => `<tr class="s-${v.stage}${v.risk ? " risk" : ""}" data-so="${esc(v.c.so)}">
-      <td class="mono">${esc(v.c.so)}</td><td>${esc(v.c.ship || "")}${v.offBoard ? ' <span class="tg">Off the board</span>' : ""}</td><td>${esc(nameOf(v.eng) || "Not allocated")}</td>
+      <td class="mono">${esc(v.c.so)}</td><td>${esc(v.c.ship || "")}${v.offBoard ? ' <span class="tg">Off the board</span>' : ""}</td>${SIDE === "bkt" ? `<td><b>${esc(v.bucket)}</b></td>` : ""}<td>${esc(nameOf(v.eng) || "Not allocated")}</td>
       <td><span class="tg ${STCLS[v.stage]}">${STAGE[v.stage]}</span></td><td>${v.s && v.s.eta ? esc(when(v.s.eta)) : ""}</td>
       <td>${v.tags.map(([k, t]) => `<span class="tg ${k}">${esc(t)}</span>`).join(" ")}</td><td class="meta">${esc(v.line)}</td></tr>`).join("")}</tbody></table></div>`;
     return; }
-  const g = new Map(); list.forEach(v => { const k = v.eng || ""; if (!g.has(k)) g.set(k, []); g.get(k).push(v); });
-  el.innerHTML = [...g.entries()].sort((a, b) => (!a[0]) - (!b[0]) || String(nameOf(a[0])).localeCompare(nameOf(b[0]))).map(([k, vs]) => {
+  const byB = SIDE === "bkt", g = new Map(); list.forEach(v => { const k = byB ? v.bucket : v.eng || ""; if (!g.has(k)) g.set(k, []); g.get(k).push(v); });   // v1.2: by bucket on the Buckets tab
+  el.innerHTML = [...g.entries()].sort((a, b) => (!a[0]) - (!b[0]) || String(byB ? a[0] : nameOf(a[0])).localeCompare(byB ? b[0] : nameOf(b[0]))).map(([k, vs]) => {
     const cnt = s => vs.filter(v => v.stage === s).length, risk = vs.filter(v => v.risk).length;
-    return `<div class="eng"><div class="eh"><b>${esc(k ? nameOf(k) : "Not allocated")}</b><span>${vs.length} call${vs.length === 1 ? "" : "s"}${cnt("onsite") ? " · " + cnt("onsite") + " on site" : ""}${cnt("enroute") ? " · " + cnt("enroute") + " on route" : ""}${risk ? ` · <b style="color:var(--poor)">${risk} at risk</b>` : ""}</span></div>${vs.map(v => row(v, false)).join("")}</div>`;
+    return `<div class="eng"><div class="eh"><b>${esc(byB ? "Bucket " + k : k ? nameOf(k) : "Not allocated")}</b><span>${vs.length} call${vs.length === 1 ? "" : "s"}${cnt("onsite") ? " · " + cnt("onsite") + " on site" : ""}${cnt("enroute") ? " · " + cnt("enroute") + " on route" : ""}${risk ? ` · <b style="color:var(--poor)">${risk} at risk</b>` : ""}</span></div>${vs.map(v => row(v, byB)).join("")}</div>`;
   }).join("");
 }
 const LABEL = {"No.": "Service order", "Ship-to Name": "Site", "Ship-to Code": "Site code", "Resource Allocated": "Engineer", "Customer Incident Ref. No.": "Customer ref.", "Comment Text": "Comment"};
@@ -274,7 +289,7 @@ function renderCall() {
   $("call").innerHTML = `<section class="card">
       <div class="mono" style="font-size:15px">${esc(c.so)}</div><div class="big">${esc(c.ship || "")}</div>
       <div class="tags"><span class="tg ${STCLS[v.stage]}">${STAGE[v.stage]}</span>${v.tags.map(([k, t]) => `<span class="tg ${k}">${esc(t)}</span>`).join("")}</div>
-      <div class="small">${esc(nameOf(v.eng) || "Not allocated")}${s.ir ? " · IR " + esc(s.ir) : ""}${s.updated ? " · status from " + esc(when(s.updated)) : ""}</div>
+      <div class="small">${v.bucket ? "Bucket <b>" + esc(v.bucket) + "</b> · " : ""}${esc(nameOf(v.eng) || "Not allocated")}${s.ir ? " · IR " + esc(s.ir) : ""}${s.updated ? " · status from " + esc(when(s.updated)) : ""}</div>
       <div class="row"><a class="btn primary small" href="../call-attendance/?so=${encodeURIComponent(c.so)}">Open in Call Attendance</a></div>
     </section>
     <section class="card"><h2>Progress</h2><div class="tl">${tl}</div></section>
@@ -310,6 +325,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("who").onchange = e => { ls.set("cd-who", e.target.value); renderList(); };
   const pick = e => { const b = e.target.closest("[data-f]"); if (!b) return; FILT = b.dataset.f; ls.set("cd-filt", FILT); renderList(); };
   $("filt").onclick = pick; $("sum").onclick = pick;
+  $("side").onclick = e => { const b = e.target.closest("[data-side]"); if (!b) return; SIDE = b.dataset.side; ls.set("cd-side", SIDE); renderList(); };
+  $("alloc").onclick = e => { const b = e.target.closest("[data-alloc]"); if (!b) return; ALLOC = b.dataset.alloc; ls.set("cd-alloc", ALLOC); renderList(); };
   $("view").onclick = e => { const b = e.target.closest("[data-lay]"); if (!b) return; LAY = b.dataset.lay; ls.set("cd-lay2", LAY); renderList(); };
   $("q").oninput = () => renderList();
   $("board").onclick = e => { const h = e.target.closest("[data-sort]"); if (h) { SORT = SORT === h.dataset.sort ? "" : h.dataset.sort; ls.set("cd-sort", SORT); return renderList(); }
@@ -323,7 +340,7 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
-<script>/* v1.1: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.2: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
