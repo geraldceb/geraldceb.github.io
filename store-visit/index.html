@@ -111,6 +111,12 @@ button { font: 600 15px/1 var(--body); cursor: pointer; }
 .addrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .addbtn { position: relative; display: flex; gap: 8px; align-items: center; justify-content: center; min-height: 52px; border: 1.5px dashed var(--line); border-radius: var(--radius); color: var(--ink); font-weight: 600; background: var(--bg); cursor: pointer; }
 .addbtn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+/* v1.17: a drop box for photos on a PC (hidden on phones) */
+.pdrop { display: none; position: relative; margin-top: 10px; padding: 22px 14px; border: 2px dashed var(--line); border-radius: var(--radius); text-align: center; color: var(--muted, inherit); cursor: pointer; }
+.pdrop b { display: block; font-size: 16px; margin-bottom: 4px; color: var(--ink, inherit); } .pdrop span { font-size: 13px; }
+.pdrop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.pdrop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+@media (hover: hover) and (pointer: fine) { .pdrop { display: block; } }
 .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .photo { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--bg); display: grid; min-width: 0; }
 .photo .img { aspect-ratio: 4 / 3; background: var(--sunk) center / contain no-repeat; position: relative; max-width: 100%; }
@@ -140,7 +146,7 @@ footer.bar #share { min-height: 48px; flex: none; }
 
 <!-- v1.12: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.16 · Developed by Gerald Pakree</small></div></div>
+  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.17 · Developed by Gerald Pakree</small></div></div>
   <div class="status" aria-live="polite">
     <span class="pill" id="pill-checks">Checks 0/6</span>
     <span class="pill" id="pill-photos">0 photos</span>
@@ -198,6 +204,7 @@ footer.bar #share { min-height: 48px; flex: none; }
       <label class="addbtn">Take photo<input type="file" id="cam" accept="image/*" capture="environment"></label>
       <label class="addbtn">Add from gallery<input type="file" id="gal" accept="image/*" multiple></label>
     </div>
+    <label class="pdrop" id="pdrop"><b>Drop photos here</b><span>or click to choose them on this PC – you can also paste a copied picture (Ctrl+V)</span><input type="file" id="pdrop-in" accept="image/*" multiple></label>
     <div class="photos" id="photos"></div>
     <div class="empty" id="photos-empty"><strong>No photos yet.</strong>Take photos as you walk the store. They fill the photo pages in order, six per page, and the PDF grows to fit however many you take. Add a short caption to each.</div>
   </section>
@@ -860,6 +867,14 @@ function init() {
   let t = null; $("find").addEventListener("input", e => { clearTimeout(t); const q = e.target.value; t = setTimeout(() => search(q), 120); });
   $("cam").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
   $("gal").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+  // v1.17: drop photos on a PC - the drop box, or anywhere on the page so a missed drop doesn't open the picture instead
+  $("pdrop-in").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+  const dz = $("pdrop"), hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
+  ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { if (!hasFiles(e)) return; e.preventDefault(); dz.classList.add("over"); }));
+  document.addEventListener("dragleave", e => { if (!e.relatedTarget) dz.classList.remove("over"); });
+  document.addEventListener("drop", e => { if (!hasFiles(e)) return; e.preventDefault(); dz.classList.remove("over"); addFiles(e.dataTransfer.files); });
+  document.addEventListener("paste", e => { const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA") && !(e.clipboardData && e.clipboardData.files.length)) return;
+    const f = e.clipboardData && [...e.clipboardData.files].filter(x => /^image\//.test(x.type)); if (f && f.length) { e.preventDefault(); addFiles(f); } });
   $("make").addEventListener("click", makePdf);
   $("share").addEventListener("click", () => { if (lastPdf) navigator.share({files: [lastPdf], title: lastPdf.name}).catch(() => {}); });
   $("new-visit").addEventListener("click", () => { $("confirm").hidden = false; $("new-row").hidden = true; });
@@ -941,7 +956,7 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.16: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.17: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
