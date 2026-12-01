@@ -175,7 +175,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.20</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.21</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -292,7 +292,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     <details class="more"><summary>Item not on the ledger?</summary><div style="margin-top:8px"><button class="btn small" id="r-add">+ Add item by hand</button></div></details>
     <div class="list" id="r-extra"></div>
     <button class="btn primary block" id="r-next">Next: sign the handover</button>
-    <button class="btn block" id="r-prep">Prepare only: print tags now, hand over later</button>
+    <button class="btn block" id="r-prep">Prepare only: download tags now, hand over later</button>
     <div class="msg" id="r-check"></div>
   </section>
 </section>
@@ -304,7 +304,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     <p class="hint" id="tf-hint">Fill in the fault for each item you're tagging. Untick any that don't need a tag.</p>
     <div class="msg warn" id="tf-block" hidden></div>
     <div class="list" id="tf-items"></div>
-    <button class="btn primary block" id="tf-print">Print fault tags</button>
+    <button class="btn primary block" id="tf-print">Download fault tags</button>
     <button class="btn block" id="tf-back">Back</button>
     <div class="msg" id="tf-msg"></div>
   </section>
@@ -325,7 +325,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     <h2><span class="mono" id="tv-ref"></span> <span class="aside" id="tv-status"></span></h2>
     <dl class="kv" id="tv-kv"></dl>
     <button class="btn primary block" id="tv-hand">Hand over these items</button>
-    <button class="btn block" id="tv-tags" hidden>Print fault tags</button>
+    <button class="btn block" id="tv-tags" hidden>Download fault tags</button>
     <div id="tv-cancelled" class="warnbox" hidden></div>
     <div class="msg" id="tv-msg"></div>
     <button class="btn block" id="tv-ret" hidden>Close – returned to stores</button>
@@ -13593,7 +13593,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.20";
+const APP_VERSION = "4.21";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -14506,7 +14506,7 @@ function tagForm(it, t, cond) {
     </div>
     ${cond === "Faulty" ? `<div class="yn"><span>Urgent</span><span class="seg" role="group" aria-label="Urgent"><button data-tf-urgent="yes" aria-pressed="${t.urgent === "yes"}">Yes</button><button data-tf-urgent="no" aria-pressed="${t.urgent !== "yes"}">No</button></span></div>`
       : cond === "RTC" ? `<div class="small">Urgent: <b>Yes</b> (RTC is always urgent)</div>` : `<div class="small">Working stock, not used: Return to customer No · Urgent No</div>`}
-    ${many ? `<div class="yn"><span>Tags to print</span><input type="number" min="1" max="99" data-tf="copies" value="${esc(t.copies)}" style="width:80px;margin-left:auto"></div>` : ""}
+    ${many ? `<div class="yn"><span>Tag copies</span><input type="number" min="1" max="99" data-tf="copies" value="${esc(t.copies)}" style="width:80px;margin-left:auto"></div>` : ""}
     <div class="need" ${need.length ? "" : "hidden"}>Still needed: ${esc(need.join(", "))}</div>
   </div>`;
 }
@@ -14567,7 +14567,7 @@ function renderTF() {
       <span class="meta">${esc(it.itemNo)} · S/N ${esc(it.serial || "-")}${it.so ? " · " + esc(it.so) : ""}</span></span></label>
       ${it.on ? condUi(it, it.cond) + tagForm(it, it.t, it.cond) : ""}</div>`).join("") || '<div class="empty">No items on this trail.</div>';
   const n = TF.list.filter(i => i.on).length; $("tf-count").textContent = `${n} to tag`;
-  $("tf-print").textContent = n ? `Print fault tags (${n} item${n === 1 ? "" : "s"})` : "Print fault tags";
+  $("tf-print").textContent = n ? `Download fault tags (${n} item${n === 1 ? "" : "s"})` : "Download fault tags";   // v4.21: it saves a PDF
 }
 async function printTF() {
   const on = TF.list.filter(i => i.on); if (!on.length) return msg("tf-msg", "Tick at least one item.", "err");
@@ -14606,7 +14606,7 @@ async function retPrepare() {
     const res = await api("prepare", {clientId: RET.prepId || (RET.prepId = uid()), trail}); draftDel("ct-draft-ret"); takenFromRes(res);
     msg("r-check", "");
     TRAIL = {trail: res.trail, items: res.items, hops: res.hops}; renderTrail();
-    msg("tv-msg", RET.tags ? "Prepared. Tap <b>Print fault tags</b> and tag the items. When you meet the next person, open this trail from <b>Open trails</b> and tap <b>Hand over these items</b>."
+    msg("tv-msg", RET.tags ? "Prepared. Tap <b>Download fault tags</b>, print them and tag the items. When you meet the next person, open this trail from <b>Open trails</b> and tap <b>Hand over these items</b>."
       : "Prepared. When you meet the next person, open this trail from <b>Open trails</b> and tap <b>Hand over these items</b>.", "ok");
   } catch (e) { msg("r-check", e instanceof Offline ? "Preparing needs signal. Try again when you have signal, or go straight to the handover." : esc(e.message), "err"); }
   finally { btn.disabled = false; }
@@ -15144,7 +15144,7 @@ function renderTrail() {
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
   const canHand = !closed(t);
   $("tv-hand").hidden = !canHand;
-  $("tv-tags").hidden = false; $("tv-tags").textContent = hasTags(items) ? "Print fault tags" : "Make fault tags for these items";   // v4.15: any trail
+  $("tv-tags").hidden = false; $("tv-tags").textContent = hasTags(items) ? "Download fault tags" : "Make fault tags for these items";   // v4.15: any trail
   const canFind = !closed(t) && (t.currentHolder === me().code || me().role === "ADMIN");
   $("tv-items").innerHTML = items.map(it => {
     const miss = /^Missing/.test(it.status);
@@ -15446,7 +15446,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.20: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.21: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
