@@ -1,11 +1,11 @@
 // Offline support for BCX Spares Custody. The version changes whenever the app changes.
-const CACHE = "custody-v4-22-20261202";
+const CACHE = "custody-v4-23-20261202";
 const EXCLUDE = []; // other apps in sub-folders of this site keep their own offline copy
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 const BASE = new URL("./", self.registration.scope).pathname;
 const mine = url => { const u = new URL(url); return u.origin !== location.origin || (u.pathname.startsWith(BASE) && !EXCLUDE.some(x => u.pathname.startsWith(BASE + x))); };
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => { const old = ks.filter(k => (k.startsWith("custody-") || k.startsWith("boot-recon-") && "custody" === "boot-recon") && k !== CACHE); return Promise.all(old.map(k => caches.delete(k))).then(() => self.clients.claim()).then(() => { if (old.length) tellUpdated(); }); })); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => { const old = ks.filter(k => k.startsWith("custody-") && k !== CACHE); return Promise.all(old.map(k => caches.delete(k))).then(() => self.clients.claim()).then(() => { if (old.length) tellUpdated(); }); })); });
 // v4.16: tell the open app when a newer version has been saved, so it can offer "Update"
 // v4.17: remember WHEN the newer copy was saved; only a page opened before that gets the offer (after Update it's gone)
 let UPDATED = 0;
@@ -52,7 +52,7 @@ async function bgSend(retryOnFail) {
   for (const it of job.items) {
     if (sent[it.id]) continue;
     try {
-      const r = await fetch(job.url, {method: "POST", body: JSON.stringify(Object.assign({action: it.action, token: job.token}, it.payload)), redirect: "follow"});
+      const r = await fetch(job.url, {method: "POST", body: JSON.stringify(Object.assign({action: it.action, token: job.token}, it.payload)), redirect: "follow", signal: AbortSignal.timeout ? AbortSignal.timeout(180000) : undefined});
       const j = await r.json();
       if (j.ok) { sent[it.id] = {at: Date.now(), ref: j.ref || (j.results ? j.results.map(x => x.ref).join(", ") : "")}; await bgPut("sent", sent); }
       // a real refusal (e.g. a duplicate) is left for the app to show when it's opened

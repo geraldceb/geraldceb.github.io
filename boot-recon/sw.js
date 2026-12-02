@@ -1,11 +1,11 @@
 // Offline support for BCX Boot Stock Recon. The version changes whenever the app changes.
-const CACHE = "boot-recon-v2-27-20261202";
+const CACHE = "boot-recon-v2-28-20261202";
 const EXCLUDE = ["store-visit/", "fault-tags/", "custody/"]; // other apps in sub-folders of this site keep their own offline copy
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 const BASE = new URL("./", self.registration.scope).pathname;
 const mine = url => { const u = new URL(url); return u.origin !== location.origin || (u.pathname.startsWith(BASE) && !EXCLUDE.some(x => u.pathname.startsWith(BASE + x))); };
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => { const old = ks.filter(k => (k.startsWith("boot-recon-") || k.startsWith("boot-recon-") && "boot-recon" === "boot-recon") && k !== CACHE); return Promise.all(old.map(k => caches.delete(k))).then(() => self.clients.claim()).then(() => { if (old.length) tellUpdated(); }); })); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => { const old = ks.filter(k => k.startsWith("boot-recon-") && k !== CACHE); return Promise.all(old.map(k => caches.delete(k))).then(() => self.clients.claim()).then(() => { if (old.length) tellUpdated(); }); })); });
 // v2.22: tell the open app when a newer version has been saved, so it can offer "Update"
 // v2.23: remember WHEN the newer copy was saved; only a page opened before that gets the offer (after Update it's gone)
 let UPDATED = 0;
@@ -13,7 +13,7 @@ const tellUpdated = () => { UPDATED = Date.now(); self.clients.matchAll({type: "
 self.addEventListener("message", e => { const m = e.data; if (m && m.type === "bcx-ask" && UPDATED && e.source && UPDATED > (Number(m.since) || 0)) e.source.postMessage({type: "bcx-updated", at: UPDATED}); });
 self.addEventListener("fetch", e => {
   const req = e.request;
-  if (req.method !== "GET" || !mine(req.url)) return;
+  if (req.method !== "GET" || !mine(req.url) || /script\.google/.test(req.url)) return;
   if (req.mode === "navigate") {
     const p = new URL(req.url).pathname;
     if (p !== BASE && p !== BASE + "index.html") return;
