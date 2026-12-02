@@ -93,10 +93,10 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Manage users</b><p class="small" id="gate-t" style="margin:0">Only the Admin can manage users. Log in on the BCX Field Apps page with your Admin login.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
 <!-- v1.7: Pod field (PMB, RB, SC...) for Spares Request. v1.6: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Manage users</b><small>v1.16 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Manage users</b><small>v1.17 · Developed by Gerald Pakree</small></div></div></header>
 
 <main class="wrap" id="v-list" hidden>
-  <div class="row" style="flex-wrap:wrap"><button class="btn primary big" id="add" style="flex:2 1 100%">+ Add a person</button><button class="btn big" id="items" style="flex:1">Item list</button><button class="btn big" id="stores" style="flex:1">Store list</button><button class="btn big" id="tickets" style="flex:1">Tickets <span id="tk-n"></span></button></div>
+  <div class="row" style="flex-wrap:wrap"><button class="btn primary big" id="add" style="flex:2 1 100%">+ Add a person</button><button class="btn big" id="items" style="flex:1">Item list</button><button class="btn big" id="stores" style="flex:1">Store list</button><button class="btn big" id="tickets" style="flex:1">Tickets <span id="tk-n"></span></button><button class="btn big" id="vers" style="flex:1">App versions</button></div>
   <section class="card">
     <input type="search" id="q" placeholder="Search name or Nav code" autocomplete="off" spellcheck="false">
     <div class="chips" id="filt">
@@ -108,7 +108,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
   <div class="msg" id="lmsg"></div>
   <div class="list" id="list"><div class="empty">Loading...</div></div>
   <div class="row" style="justify-content:space-between"><button class="btn small" id="reload">Refresh</button><span class="row" style="gap:6px"><button class="btn small" id="mailall">Email everyone their login</button><button class="btn small" id="csv">Download the list (CSV)</button></span></div>
-  <div class="foot">Manage users v1.16 · Developed by Gerald Pakree<br>The same logins work in all the BCX field apps.</div>
+  <div class="foot">Manage users v1.17 · Developed by Gerald Pakree<br>The same logins work in all the BCX field apps.</div>
 </main>
 
 <main class="wrap" id="v-edit" hidden>
@@ -185,6 +185,16 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
   </section>
   <div class="msg" id="tkmsg"></div>
   <div class="stick row"><button class="btn primary big" id="tk-save" style="flex:2">Save</button><button class="btn big" id="tk-close" style="flex:1">Close ticket</button></div>
+</main>
+
+<main class="wrap" id="v-vers" hidden>
+  <button class="btn small" id="vr-back" style="justify-self:start">&#8249; All users</button>
+  <section class="card">
+    <h2>App versions <span class="aside" id="vr-when"></span></h2>
+    <div class="small">The version each app should be on (read from the live site), and how many people's phones have it. Tap an app to see who is on it and who isn't. Phones report from the home page with signal, at most every 10 minutes.</div>
+    <div class="list" id="vr-list"><div class="empty">Loading...</div></div>
+  </section>
+  <div class="msg" id="vmsg"></div>
 </main>
 
 <main class="wrap" id="v-stores" hidden>
@@ -287,7 +297,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
 
 </script>
 <script>
-const VER = "1.16", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "1.17", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const APP_URL = "https://geraldceb.github.io/";
 const ROLE = {ENG: "Engineer", STORES: "Stores", ADMIN: "Admin"};
 const $ = id => document.getElementById(id);
@@ -308,13 +318,13 @@ async function call(body) {
 const initials = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).filter((c, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
 // v1.2: editing a person is its own step on the phone's history, so the phone's back button returns to the list
 let SKIPPOP = false;
-const show = v => { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== v); window.scrollTo(0, 0);
-  const d = {"v-list": 0, "v-edit": 1, "v-items": 1, "v-item": 2, "v-stores": 1, "v-tks": 1, "v-tk": 2}[v], cur = (history.state && history.state.e) || 0;
+const show = v => { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk", "v-vers"].forEach(x => $(x).hidden = x !== v); window.scrollTo(0, 0);
+  const d = {"v-list": 0, "v-edit": 1, "v-items": 1, "v-item": 2, "v-stores": 1, "v-tks": 1, "v-tk": 2, "v-vers": 1}[v], cur = (history.state && history.state.e) || 0;
   if (d > cur) history.pushState({e: d}, ""); else if (d === 0 && cur > 0) { SKIPPOP = true; history.back(); } };
 window.addEventListener("popstate", () => { if (SKIPPOP) { SKIPPOP = false; return; }
-  if (!$("v-tk").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== "v-tks"); renderTks(); return; }
-  if (!$("v-item").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== "v-items"); renderItems(); return; }
-  if (!$("v-edit").hidden || !$("v-items").hidden || !$("v-stores").hidden || !$("v-tks").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== "v-list"); renderList(); } });
+  if (!$("v-tk").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk", "v-vers"].forEach(x => $(x).hidden = x !== "v-tks"); renderTks(); return; }
+  if (!$("v-item").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk", "v-vers"].forEach(x => $(x).hidden = x !== "v-items"); renderItems(); return; }
+  if (!$("v-edit").hidden || !$("v-items").hidden || !$("v-stores").hidden || !$("v-tks").hidden || !$("v-vers").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk", "v-vers"].forEach(x => $(x).hidden = x !== "v-list"); renderList(); } });
 
 // ---------- list ----------
 async function load(note) {
@@ -499,6 +509,36 @@ $("s-file").addEventListener("change", async e => {
   catch (er) { msg("smsg", er.message, "err"); }
 });
 $("s-q").oninput = searchStores;
+/* v1.17: App versions - what each app should be on, and who's on it (script 2.36: phones report their versions) */
+const VAPPS = [["Home", "../sw.js"], ["My Calls", "../my-calls/sw.js"], ["Boot Recon", "../boot-recon/sw.js"], ["My Boot Stock", "../boot-stock/sw.js"], ["Fault Tags", "../fault-tags/sw.js"],
+  ["Spares Request", "../spares-request/sw.js"], ["Spares Custody", "../custody/sw.js"], ["Store Visit", "../store-visit/sw.js"], ["Call Attendance", "../call-attendance/sw.js"],
+  ["Call Dashboard", "../call-dashboard/sw.js"], ["Manage users", "./sw.js"]];
+let VLATEST = ls.get("bcx-latest-vers") || null, VOPEN = "";
+const vNum = v => String(v || "").split(".").map(Number), vCmp = (a, b) => { const x = vNum(a), y = vNum(b); return (x[0] - y[0]) || ((x[1] || 0) - (y[1] || 0)); };
+async function loadLatest() {
+  const out = {}; await Promise.all(VAPPS.map(async ([n, u]) => { try { const t = await (await fetch(u + "?t=" + Date.now(), {cache: "no-store"})).text(); const m = /const CACHE = "[a-z-]+?-v(\d+)-(\d+)-\d{8}"/.exec(t); if (m) out[n] = m[1] + "." + m[2]; } catch (e) {} }));
+  if (Object.keys(out).length) { VLATEST = {at: Date.now(), v: out}; ls.set("bcx-latest-vers", VLATEST); }
+}
+function renderVers() {
+  const L = (VLATEST && VLATEST.v) || {}, people = (USERS || []).filter(u => u.active);
+  const rep = u => { try { return JSON.parse(u.vers || "null"); } catch (e) { return null; } };
+  $("vr-when").textContent = VLATEST ? "checked " + new Date(VLATEST.at).toLocaleString("en-ZA", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "";
+  $("vr-list").innerHTML = VAPPS.map(([n]) => {
+    const want = L[n], g = {on: [], behind: [], none: [], unk: []};
+    people.forEach(u => { const r = rep(u); if (!r || !r.v) return g.unk.push([u]); const have = r.v[n]; if (!have) return g.none.push([u, "", r.at]);
+      (want && vCmp(have, want) >= 0 ? g.on : g.behind).push([u, have, r.at]); });
+    const nm = ([u, have, at]) => `<div class="sub" style="display:flex;justify-content:space-between;gap:8px;padding:3px 0"><span>${esc(u.name)} <span class="mono">(${esc(u.code)})</span></span><span>${have ? "v" + esc(have) + " · " : ""}${at ? esc(String(at).slice(5, 16)) : ""}</span></div>`;
+    const grp = (t, a, col) => a.length ? `<div style="margin-top:8px"><b style="color:${col}">${t} (${a.length})</b>${a.sort((x, y) => x[0].name.localeCompare(y[0].name)).map(nm).join("")}</div>` : "";
+    const open = VOPEN === n;
+    return `<div class="ucard" data-vapp="${esc(n)}" style="display:block;padding:12px;cursor:pointer">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="nm" style="font-size:16px">${esc(n)}</span><b style="font-size:16px">${want ? "v" + esc(want) : "?"}</b></div>
+      <div class="sub"><span style="color:var(--good)">${g.on.length} on it</span> · <span style="color:${g.behind.length ? "var(--poor)" : "inherit"}">${g.behind.length} behind</span> · ${g.none.length} not opened · ${g.unk.length} not reported</div>
+      ${open ? grp("On it", g.on, "var(--good)") + grp("Behind - need to open the app with signal (or Update)", g.behind, "var(--poor)") + grp("Not opened on their phone", g.none, "var(--ink-2,inherit)") + grp("Not reported yet (home page not opened with signal since this was added)", g.unk, "var(--warn)") : ""}</div>`; }).join("");
+}
+$("vers").onclick = async () => { show("v-vers"); msg("vmsg", ""); renderVers(); if (!navigator.onLine) return msg("vmsg", "No signal: showing the versions last checked.", "warn");
+  msg("vmsg", '<span class="spinner"></span> Checking the live site and everyone\'s phones...'); await Promise.all([loadLatest(), load().catch(() => {})]); renderVers(); msg("vmsg", ""); };
+$("vr-back").onclick = () => { show("v-list"); renderList(); };
+$("vr-list").onclick = e => { const c = e.target.closest("[data-vapp]"); if (!c) return; VOPEN = VOPEN === c.dataset.vapp ? "" : c.dataset.vapp; renderVers(); };
 $("stores").onclick = () => { show("v-stores"); msg("smsg", ""); loadStores(); };
 $("s-back").onclick = () => { show("v-list"); renderList(); };
 $("items").onclick = () => { show("v-items"); if (!ITEMS) loadItems(); else renderItems(); };
@@ -630,7 +670,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.16: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.17: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
