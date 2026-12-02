@@ -78,6 +78,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 .field { display: grid; gap: 6px; } .lbl { font: 600 12px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .field input { font: 400 18px/1.2 var(--body); padding: 13px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); color: var(--ink); width: 100%; }
 .field input[readonly] { opacity: .7; }
+.field textarea { font: 400 16px/1.35 var(--body); padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--sunk); color: var(--ink); width: 100%; resize: vertical; }
 .seg3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .seg3 button { font: 600 15px/1 var(--body); min-height: 48px; border: 0; border-right: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
 .seg3 button:last-child { border-right: 0; } .seg3 button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
@@ -92,10 +93,10 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Manage users</b><p class="small" id="gate-t" style="margin:0">Only the Admin can manage users. Log in on the BCX Field Apps page with your Admin login.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
 <!-- v1.7: Pod field (PMB, RB, SC...) for Spares Request. v1.6: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Manage users</b><small>v1.15 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Manage users</b><small>v1.16 · Developed by Gerald Pakree</small></div></div></header>
 
 <main class="wrap" id="v-list" hidden>
-  <div class="row"><button class="btn primary big" id="add" style="flex:2">+ Add a person</button><button class="btn big" id="items" style="flex:1">Item list</button><button class="btn big" id="stores" style="flex:1">Store list</button></div>
+  <div class="row" style="flex-wrap:wrap"><button class="btn primary big" id="add" style="flex:2 1 100%">+ Add a person</button><button class="btn big" id="items" style="flex:1">Item list</button><button class="btn big" id="stores" style="flex:1">Store list</button><button class="btn big" id="tickets" style="flex:1">Tickets <span id="tk-n"></span></button></div>
   <section class="card">
     <input type="search" id="q" placeholder="Search name or Nav code" autocomplete="off" spellcheck="false">
     <div class="chips" id="filt">
@@ -107,7 +108,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
   <div class="msg" id="lmsg"></div>
   <div class="list" id="list"><div class="empty">Loading...</div></div>
   <div class="row" style="justify-content:space-between"><button class="btn small" id="reload">Refresh</button><span class="row" style="gap:6px"><button class="btn small" id="mailall">Email everyone their login</button><button class="btn small" id="csv">Download the list (CSV)</button></span></div>
-  <div class="foot">Manage users v1.15 · Developed by Gerald Pakree<br>The same logins work in all the BCX field apps.</div>
+  <div class="foot">Manage users v1.16 · Developed by Gerald Pakree<br>The same logins work in all the BCX field apps.</div>
 </main>
 
 <main class="wrap" id="v-edit" hidden>
@@ -155,6 +156,35 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <div class="small">Replace: the Nav item export (.xlsx) or a text copy with columns item code, Description, Item Class. One line per code; items you switched off stay off.</div>
   </section>
   <div class="msg" id="imsg"></div>
+</main>
+
+<main class="wrap" id="v-tks" hidden>
+  <button class="btn small" id="tks-back" style="justify-self:start">&#8249; All users</button>
+  <section class="card">
+    <h2>Tickets <span class="aside" id="tks-count"></span></h2>
+    <div class="small">Problems reported from the home page ("Report a problem"). You're emailed each new one.</div>
+    <div class="chips" id="tks-f"></div>
+    <input type="search" id="tks-q" placeholder="Search ticket, person, app or words" autocomplete="off" spellcheck="false">
+    <div class="list" id="tks-list"><div class="empty">Loading...</div></div>
+  </section>
+  <div class="msg" id="tksmsg"></div>
+</main>
+
+<main class="wrap" id="v-tk" hidden>
+  <button class="btn small" id="tk-back" style="justify-self:start">&#8249; Tickets</button>
+  <section class="card">
+    <h2 id="tk-h">Ticket</h2>
+    <div class="small" id="tk-meta"></div>
+    <div class="field"><span class="lbl">Title</span><input id="tk-title" maxlength="150"></div>
+    <div class="field"><span class="lbl">App</span><select id="tk-mod"></select></div>
+    <div class="field"><span class="lbl">Details</span><textarea id="tk-det" rows="5" maxlength="4000"></textarea></div>
+    <div class="field"><span class="lbl">Status</span><select id="tk-st"><option>Open</option><option>In progress</option><option>Closed</option></select></div>
+    <div class="field"><span class="lbl">Your note (what was done - shown to the person)</span><textarea id="tk-note" rows="3" maxlength="2000"></textarea></div>
+    <label class="small" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="tk-notify" style="width:auto"> Email the person about this change</label>
+    <div class="small" id="tk-dev"></div>
+  </section>
+  <div class="msg" id="tkmsg"></div>
+  <div class="stick row"><button class="btn primary big" id="tk-save" style="flex:2">Save</button><button class="btn big" id="tk-close" style="flex:1">Close ticket</button></div>
 </main>
 
 <main class="wrap" id="v-stores" hidden>
@@ -257,7 +287,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
 
 </script>
 <script>
-const VER = "1.15", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "1.16", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const APP_URL = "https://geraldceb.github.io/";
 const ROLE = {ENG: "Engineer", STORES: "Stores", ADMIN: "Admin"};
 const $ = id => document.getElementById(id);
@@ -278,12 +308,13 @@ async function call(body) {
 const initials = n => String(n || "?").split(/\s+/).filter(Boolean).map(w => w[0]).filter((c, i, a) => i === 0 || i === a.length - 1).join("").toUpperCase();
 // v1.2: editing a person is its own step on the phone's history, so the phone's back button returns to the list
 let SKIPPOP = false;
-const show = v => { ["v-list", "v-edit", "v-items", "v-item", "v-stores"].forEach(x => $(x).hidden = x !== v); window.scrollTo(0, 0);
-  const d = {"v-list": 0, "v-edit": 1, "v-items": 1, "v-item": 2}[v], cur = (history.state && history.state.e) || 0;
+const show = v => { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== v); window.scrollTo(0, 0);
+  const d = {"v-list": 0, "v-edit": 1, "v-items": 1, "v-item": 2, "v-stores": 1, "v-tks": 1, "v-tk": 2}[v], cur = (history.state && history.state.e) || 0;
   if (d > cur) history.pushState({e: d}, ""); else if (d === 0 && cur > 0) { SKIPPOP = true; history.back(); } };
 window.addEventListener("popstate", () => { if (SKIPPOP) { SKIPPOP = false; return; }
-  if (!$("v-item").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores"].forEach(x => $(x).hidden = x !== "v-items"); renderItems(); return; }
-  if (!$("v-edit").hidden || !$("v-items").hidden || !$("v-stores").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores"].forEach(x => $(x).hidden = x !== "v-list"); renderList(); } });
+  if (!$("v-tk").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== "v-tks"); renderTks(); return; }
+  if (!$("v-item").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== "v-items"); renderItems(); return; }
+  if (!$("v-edit").hidden || !$("v-items").hidden || !$("v-stores").hidden || !$("v-tks").hidden) { ["v-list", "v-edit", "v-items", "v-item", "v-stores", "v-tks", "v-tk"].forEach(x => $(x).hidden = x !== "v-list"); renderList(); } });
 
 // ---------- list ----------
 async function load(note) {
@@ -386,6 +417,46 @@ async function saveItems(body, okText) {
   try { const j = await call(Object.assign({action: "itemsSave"}, body)); ITEMS = j.items; HIDE = j.hide || []; renderItems(); msg("imsg", okText, "ok"); return true; }
   catch (e) { msg("imsg", esc(e.message), "err"); return false; }
 }
+/* v1.16: tickets from "Report a problem" on the home page (script 2.34) - view, edit, close */
+let TKS = null, TKF = "open", TKC = null;
+const TKAPPS = ["Home / login", "My Calls", "Boot Recon", "My Boot Stock", "Fault Tags", "Spares Request", "Spares Custody", "Store Visit", "Call Attendance", "Call Dashboard", "Manage users", "Other"];
+async function loadTks() { try { const j = await call({action: "ticketList"}); TKS = j.tickets || []; } catch (e) { msg("tksmsg", e.message, "err"); TKS = TKS || []; } tkCount(); }
+const tkOpen = t => t.status !== "Closed";
+function tkCount() { const n = (TKS || []).filter(t => t.status === "Open").length; $("tk-n").textContent = n ? "(" + n + ")" : ""; }
+function renderTks() {
+  const L = TKS || [], cnt = f => L.filter(t => f === "all" || (f === "open" ? t.status === "Open" : f === "prog" ? t.status === "In progress" : t.status === "Closed")).length;
+  $("tks-f").innerHTML = [["open", "Open"], ["prog", "In progress"], ["closed", "Closed"], ["all", "All"]].map(([k, t]) => `<button class="fchip" data-f="${k}" aria-pressed="${TKF === k}">${t} ${cnt(k)}</button>`).join("");
+  $("tks-count").textContent = L.filter(tkOpen).length + " not closed";
+  const q = $("tks-q").value.trim().toUpperCase(), w = q.split(/\s+/).filter(Boolean);
+  const list = L.filter(t => (TKF === "all" || (TKF === "open" ? t.status === "Open" : TKF === "prog" ? t.status === "In progress" : t.status === "Closed")) && w.every(x => [t.id, t.byName, t.by, t.module, t.title, t.details].join(" ").toUpperCase().includes(x)));
+  $("tks-list").innerHTML = list.map(t => `<button class="ucard" data-tk="${esc(t.id)}" style="grid-template-columns:1fr auto;padding:12px"><span><span class="nm" style="font-size:16px">${esc(t.title)}</span><span class="sub"><span class="mono">${esc(t.id)}</span> · ${esc(t.byName || t.by)} · ${esc(t.module || "")} · ${esc(String(t.created).slice(0, 16))}${t.photo ? " · 📷" : ""}</span>${t.note ? `<span class="sub">Note: ${esc(t.note.slice(0, 90))}</span>` : ""}</span><span class="chip">${esc(t.status)}</span></button>`).join("")
+    || `<div class="empty">${L.length ? "No tickets here." : "No tickets yet."}</div>`;
+}
+function openTk(id) {
+  const t = (TKS || []).find(x => x.id === id); if (!t) return; TKC = t; show("v-tk"); msg("tkmsg", "");
+  $("tk-h").textContent = t.id; $("tk-title").value = t.title; $("tk-det").value = t.details; $("tk-st").value = t.status; $("tk-note").value = t.note; $("tk-notify").checked = false;
+  $("tk-mod").innerHTML = TKAPPS.concat(TKAPPS.includes(t.module) || !t.module ? [] : [t.module]).map(m => `<option${m === t.module ? " selected" : ""}>${esc(m)}</option>`).join("");
+  $("tk-meta").innerHTML = `By <b>${esc(t.byName || t.by)}</b> (${esc(t.by)}) · ${esc(t.created)}${t.appVersion ? " · app v" + esc(t.appVersion) : ""}${t.closed ? `<br>Closed ${esc(t.closed)} by ${esc(t.closedBy)}` : ""}${t.photo ? `<br><a href="${esc(t.photo)}" target="_blank" rel="noopener">Open the screenshot</a>` : ""}`;
+  $("tk-dev").innerHTML = (t.device ? "Phone: " + esc(t.device) : "") + (t.versions ? "<br>Apps on the phone: " + esc(t.versions) : "");
+  $("tk-close").textContent = t.status === "Closed" ? "Reopen" : "Close ticket";
+}
+async function saveTk(status) {
+  const t = TKC; if (!t) return; const b = {id: t.id, title: $("tk-title").value, details: $("tk-det").value, module: $("tk-mod").value, status: status || $("tk-st").value, note: $("tk-note").value};
+  msg("tkmsg", "Saving...");
+  try { const j = await call({action: "ticketSave", ticket: b, notify: $("tk-notify").checked}); const i = TKS.findIndex(x => x.id === t.id); TKS[i] = j.ticket; tkCount(); openTk(t.id);
+    msg("tkmsg", "Saved." + (j.ticket.notified ? " " + esc(j.ticket.byName) + " has been emailed." : j.ticket.notified === false ? " (No email address for " + esc(j.ticket.byName) + ".)" : ""), "ok"); }
+  catch (e) { msg("tkmsg", e.message, "err"); }
+}
+$("tickets").onclick = async () => { show("v-tks"); msg("tksmsg", ""); if (!TKS) $("tks-list").innerHTML = '<div class="empty">Loading...</div>'; await loadTks(); renderTks(); };
+$("tks-back").onclick = () => { show("v-list"); renderList(); };
+$("tk-back").onclick = () => { show("v-tks"); renderTks(); };
+$("tks-f").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; TKF = b.dataset.f; renderTks(); };
+$("tks-q").oninput = renderTks;
+$("tks-list").onclick = e => { const b = e.target.closest("[data-tk]"); if (b) openTk(b.dataset.tk); };
+$("tk-save").onclick = () => saveTk();
+$("tk-close").onclick = () => { if (TKC && TKC.status === "Closed") return saveTk("Open"); if (!$("tk-note").value.trim()) { msg("tkmsg", "Add a note saying what was done before closing it.", "err"); $("tk-note").focus(); return; } saveTk("Closed"); };
+setTimeout(() => { if (SESS && SESS.user && SESS.user.role === "ADMIN") loadTks(); }, 2500);   // the open count on the Tickets button
+
 /* v1.15: the store (ship-to) list for Store Visit (script 2.33) */
 let SHIP = null;
 async function loadStores() {
@@ -559,7 +630,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.15: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.16: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -571,5 +642,78 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "bcx-updated" && !(e.data.at && e.data.at <= since)) bar(); });
   const ask = () => { const c = navigator.serviceWorker.controller; if (c) c.postMessage({type: "bcx-ask", since}); };
   setTimeout(ask, 4000); setTimeout(ask, 20000);
+  // also check for a new version when the app comes back to the front - Android often resumes it without reloading, so
+  // it never asked (at most every 10 minutes, only with signal; the browser compares one small file)
+  let last = Date.now(); const check = () => { if (document.hidden || !navigator.onLine || Date.now() - last < 10 * 60e3) return; last = Date.now();
+    navigator.serviceWorker.getRegistration().then(r => r && r.update()).then(() => setTimeout(ask, 6000)).catch(() => {}); };
+  document.addEventListener("visibilitychange", check); window.addEventListener("online", check); setInterval(check, 30 * 60e3);
 })();</script>
+<!-- bcx-lock v1 (shared by every BCX app): after 30 min without use the app locks; only the PIN is typed to carry on.
+     The PIN is checked on this phone (same salted hash the custody handovers use), so it works with no signal and nothing
+     waiting to send is touched. 5 wrong PINs log the phone out. The stores big screen (?screen=1), group leaders and stores never lock. -->
+<script>
+(() => {
+  if (/[?&]screen=1\b/.test(location.search)) return;
+  const IDLE = 30 * 60e3, K = "bcx-last-use", L = "bcx-locked", root = new URL(location.pathname.split("/").filter(Boolean).length ? "../" : "./", location.href).href;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // group leaders and stores work on their PCs: they never lock (engineers' phones do)
+  const sess = () => { const s = get("ct-session"); return s && s.token && s.user && !s.user.gl && s.user.role !== "STORES" ? s : null; };
+  let box = null, lastW = 0;
+  const touch = force => { const s = sess(); if (!s || box) return; const now = Date.now(); if (!force && now - lastW < 15e3) return; lastW = now; set(K, {t: now, tok: s.token}); };
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function pinOk(s, pin) {
+    const u = (s.users || []).find(x => x.code === s.user.code) || s.user;
+    if (!u.pv || !window.crypto || !crypto.subtle) return null;
+    const [salt, h] = u.pv.split("$");
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pin).trim()), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: b64(salt), iterations: s.pinIter || 10000}, key, 256));
+    return btoa(String.fromCharCode(...bits)) === h;
+  }
+  function out(s) { try { localStorage.setItem("bcx-last-code", JSON.stringify(s.user.code)); localStorage.removeItem("ct-session"); localStorage.removeItem(L); } catch (e) {} location.href = root; }
+  function lock(s) {
+    if (box) return; set(L, s.token);
+    const esc = t => String(t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+    box = document.createElement("div"); box.id = "bcx-lock";
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(9,20,34,.96);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+    box.innerHTML = `<form style="background:#fff;color:#111;border-radius:16px;padding:22px 20px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)" autocomplete="off">
+      <div style="font-size:28px;line-height:1">&#128274;</div>
+      <div style="font-weight:700;font-size:18px;margin:8px 0 2px">Locked</div>
+      <div style="font-size:14px;color:#444;margin-bottom:14px">Not used for 30 minutes. <b>${esc(s.user.name)}</b> (${esc(s.user.code)}), enter your PIN to carry on. Nothing is lost.</div>
+      <input type="password" inputmode="numeric" name="bcx-lock-pin" autocomplete="off" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px;color:#111;background:#fff;letter-spacing:4px">
+      <div class="lm" style="min-height:20px;font-size:13px;color:#b91c1c;margin:8px 0"></div>
+      <button style="width:100%;padding:13px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#0b5cad;color:#fff">Unlock</button>
+      <button type="button" class="lo" style="width:100%;margin-top:10px;padding:10px;font-size:14px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#333">Not ${esc(s.user.name.split(" ")[0])}? Log out</button></form>`;
+    document.body.appendChild(box);
+    const f = box.querySelector("form"), inp = f.querySelector("input"), m = f.querySelector(".lm");
+    setTimeout(() => inp.focus(), 50);
+    f.querySelector(".lo").onclick = () => out(s);
+    f.onsubmit = async e => {
+      e.preventDefault(); const pin = inp.value.trim(); if (!pin) return;
+      m.style.color = "#444"; m.textContent = "Checking...";
+      let ok = null; try { ok = await pinOk(s, pin); } catch (er) {}
+      if (ok === null) { m.style.color = "#b91c1c"; m.textContent = "This phone can't check the PIN. Log out and log in again."; return; }
+      if (!ok) { const n = (get("bcx-lock-fails") || 0) + 1; set("bcx-lock-fails", n); inp.value = "";
+        if (n >= 5) { try { localStorage.removeItem("bcx-lock-fails"); } catch (er) {} return out(s); }
+        m.style.color = "#b91c1c"; m.textContent = `Wrong PIN (${5 - n} tries left).`; return; }
+      try { localStorage.removeItem("bcx-lock-fails"); localStorage.removeItem(L); } catch (er) {}
+      box.remove(); box = null; touch(true);
+    };
+  }
+  function check() {
+    const s = sess(); if (!s) { if (box) { box.remove(); box = null; } return; }
+    const r = get(K), l = get(L);
+    if (box) { if (l !== s.token) { box.remove(); box = null; } return; }   // unlocked in another BCX app
+    if (l && l === s.token) return lock(s);                                     // locked in another BCX app
+    if (!r || r.tok !== s.token) return touch(true);                            // a new login: start the clock
+    if (Date.now() - r.t > IDLE) return lock(s);
+  }
+  ["pointerdown", "keydown", "touchstart", "scroll"].forEach(ev => window.addEventListener(ev, () => touch(), {passive: true, capture: true}));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) touch(true); else check(); });
+  window.addEventListener("pagehide", () => touch(true));
+  window.addEventListener("storage", e => { if (e.key === L || e.key === "ct-session") check(); });
+  setInterval(() => { if (!document.hidden) check(); }, 30e3);
+  if (document.body) check(); else document.addEventListener("DOMContentLoaded", check);
+})();
+</script>
 </body></html>

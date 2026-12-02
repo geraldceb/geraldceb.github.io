@@ -175,7 +175,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.21</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.22</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -393,7 +393,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
       <div class="sigwrap"><canvas id="r-sig"></canvas><div class="ph">Sign here</div><button class="btn small clr" data-clear="r-sig">Clear</button></div>
     </div>
     <div class="field"><label class="lbl" for="h-note">Note <span id="h-note-req" hidden>(required: some items not received)</span></label><textarea id="h-note" rows="2" placeholder="Optional"></textarea></div>
-    <div class="field"><span class="lbl">Photos of the items (at least 1, up to 6)</span>
+    <div class="field"><span class="lbl">Photos of the items (at least 1, up to 12)</span>
       <div class="thumbs" id="h-thumbs"></div>
       <div class="row" style="flex-wrap:nowrap"><label class="import" style="min-height:46px;flex:1">Take photo<input type="file" id="h-photo" accept="image/*" capture="environment"></label>
       <label class="import" style="min-height:46px;flex:1">From gallery<input type="file" id="h-photo-g" accept="image/*" multiple></label></div></div>
@@ -13593,7 +13593,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.21";
+const APP_VERSION = "4.22";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -13665,7 +13665,7 @@ async function api(action, data, opts) {
   let j; try { j = await res.json(); } catch (e) { const x = new Offline(`The server didn't answer properly (${res.status}).`); x.bad = true; throw x; }
   if (!j.ok) {
     if (/^LOGIN:/.test(j.error || "") && !(opts && opts.noLogout)) { logout(); throw new Error(j.error.slice(6).trim()); }
-    throw new Error(j.error || "Something went wrong.");
+    const er = new Error(j.error || "Something went wrong."); er.retry = !!j.retry; throw er;
   }
   return j;
 }
@@ -14733,7 +14733,7 @@ function handRestore() {
   if (!d || d.key !== handKey() || Date.now() - d.at > 3 * 864e5) return;
   const keys = new Set(HAND.list.map(i => i.k));
   Object.keys(d.received || {}).forEach(k => { if (keys.has(k)) HAND.received[k] = !!d.received[k]; });
-  HAND.why = Object.assign({}, d.why || {}); HAND.photos = (d.photos || []).slice(0, 6);
+  HAND.why = Object.assign({}, d.why || {}); HAND.photos = (d.photos || []).slice(0, 12);
   $("h-note").value = d.note || ""; $("g-reason").value = d.reason || "";
   if (d.r && [...$("r-code").options].some(o => o.value === d.r)) $("r-code").value = d.r;
   if (d.absent && !$("g-absent-wrap").hidden) $("g-absent").checked = true;
@@ -14995,7 +14995,7 @@ function showQueued(payload, fast, qid) {
     // no signal: say so, it goes later
     const t0 = Date.now(), watch = () => { if (FASTQ !== qid || current !== "v-done") return; const it = Q().find(x => x.id === qid); if (!it) return;
       if (it.offlineAt) { msg("d-msg", "No signal right now. It's saved on this phone and goes to the log automatically when there's signal.", "warn"); return; }
-      if (!it.error && Date.now() - t0 < 120000) setTimeout(watch, 1000); };
+      if (!it.error && !it.fail && Date.now() - t0 < 120000) setTimeout(watch, 1000); };
     setTimeout(watch, 1500); return;
   }
   $("d-title").textContent = "Saved on this phone";
@@ -15021,6 +15021,13 @@ async function sharePdf(bytes, name) {
 
 /* ---------- offline queue ---------- */
 const Q = () => ls.get("ct-queue", []);
+/* v4.23: nothing in the waiting list is ever dropped by itself. A send that fails (the script busy, a lock, a timeout,
+   any refusal) stays and is tried again with growing gaps; only "already in the log" (DUPLICATE) can be cleared by anyone,
+   anything else only by the Admin. Items stuck with an error from older versions go back into the retry list. */
+(() => { const q = Q(); let ch = false; q.forEach(x => { if (x.error && !/^DUPLICATE: /.test(x.error)) { x.fail = x.error; delete x.error; x.tries = x.tries || 1; x.notBefore = 0; ch = true; } }); if (ch) ls.set("ct-queue", q); })();
+const QGAP = [1, 2, 5, 10, 15, 30];   // minutes between tries: 1, 2, 5, 10, 15, then every 30
+const busyErr = m => /lock|timed? ?out|busy|too many|service|try again|exception|internal|unavailable|quota|server/i.test(m || "");
+let QPROG = null;   // {i, n, label} while sending
 /* ---------- background sending (v4.10) ----------
    A copy of the waiting handovers is kept where the offline part of the app (sw.js) can read it. Android wakes it up
    when there's signal, even with the app closed, and it puts them in the custody log. The PDF is made the next time
@@ -15045,15 +15052,27 @@ const BG = (() => {
   }
   return {kick() { clearTimeout(T); T = setTimeout(mirror, 400); }, sent: id => SENT[id], async load() { try { SENT = (await get("sent")) || {}; renderQueue(); } catch (e) {} }};
 })();
-function queueAdd(x) { const q = Q(); x.id = uid(); x.at = Date.now(); q.push(x); ls.set("ct-queue", q); renderQueue(); return x.id; }
+function queueAdd(x) { const q = Q(); x.id = uid(); x.at = Date.now(); q.push(x);
+  // v4.23: never lose one quietly - if the phone can't keep it, say so and stop (the screen and its photos stay as they are)
+  if (!ls.set("ct-queue", q)) { alert("This phone's app storage is full, so this could NOT be kept for sending.\n\nStay on this screen, get signal and press the button again, or take fewer photos."); throw new Error("Phone storage full."); }
+  renderQueue(); return x.id; }
 function queueSet(id, patch) { const q = Q(), it = q.find(y => y.id === id); if (it) { Object.assign(it, patch); ls.set("ct-queue", q); renderQueue(); } }
 function queueDel(id) { ls.set("ct-queue", Q().filter(x => x.id !== id)); renderQueue(); }
 function renderQueue() {
   const q = Q(), b = $("queue-banner"); $("s-q").textContent = q.length; BG.kick();
   if (!q.length) { b.hidden = true; return; }
-  b.hidden = false;
-  b.innerHTML = `<b>${q.length} waiting to send</b>` + q.map(x => `<div class="row" style="justify-content:space-between"><span>${esc(x.label)}${!x.error && BG.sent(x.id) ? '<br><span style="color:var(--good)">✓ In the custody log (sent in the background). The PDF follows.</span>' : !x.error && x.offlineAt ? `<br><span class="small">Not sent yet – trying again by itself (last try ${new Date(x.offlineAt).toLocaleTimeString("en-ZA", {hour: "2-digit", minute: "2-digit"})}: ${esc(x.problem || "no signal")})</span>` : ""}${x.error ? `<br><b style="color:var(--poor)">${/^DUPLICATE: /.test(x.error) ? "Not saved, it's a duplicate: " + esc(x.error.slice(11)) + " Discard this one." : esc(x.error)}</b>` : ""}</span>
-    ${x.error ? `<button class="btn small" data-qdel="${x.id}">Discard</button>` : ""}</div>`).join("") + `<div><button class="btn small" id="q-retry">Send now</button></div>`;
+  b.hidden = false; const hm = t => new Date(t).toLocaleTimeString("en-ZA", {hour: "2-digit", minute: "2-digit"}), admin = SESSION && me().role === "ADMIN";
+  const head = QPROG ? `<b><span class="spinner"></span> Sending ${QPROG.i} of ${QPROG.n}...</b> <span class="small">keep the app open</span>` : `<b>${q.length} waiting to send</b>`;
+  b.innerHTML = head + q.map(x => { const now = QPROG && QPROG.id === x.id, dup = x.error && /^DUPLICATE: /.test(x.error);
+    const st = now ? '<br><span class="small"><span class="spinner"></span> Sending now...</span>'
+      : BG.sent(x.id) ? '<br><span style="color:var(--good)">✓ In the custody log (sent in the background). The PDF follows.</span>'
+      : dup ? `<br><b style="color:var(--good)">Already in the custody log: ${esc(x.error.slice(11))} Nothing is lost, you can clear this one.</b>`
+      : x.fail ? `<br><span class="small" style="color:var(--warn,#b45309)">Not in yet (try ${x.tries || 1}): ${esc(busyErr(x.fail) ? "the server was busy" : x.fail.replace(/\.+$/, ""))}.<br>It keeps trying by itself${x.notBefore > Date.now() ? " – next try " + hm(x.notBefore) : ""}. Nothing is lost.</span>`
+      : x.offlineAt ? `<br><span class="small">Not sent yet – trying again by itself (last try ${hm(x.offlineAt)}: ${esc(x.problem || "no signal")})</span>` : "";
+    const pdfNote = x.kind === "pdf" ? '<br><span class="small">The handover is already in the custody log – only its PDF copy is still to go.</span>' : "";
+    return `<div class="row" style="justify-content:space-between"><span>${esc(x.label)}${pdfNote}${st}</span>
+    ${dup ? `<button class="btn small" data-qdel="${x.id}">Clear</button>` : admin && x.fail ? `<button class="btn small" data-qdel="${x.id}" data-adm="1">Remove</button>` : ""}</div>`; }).join("")
+    + `<div><button class="btn small" id="q-retry" ${QPROG ? "disabled" : ""}>${QPROG ? "Sending..." : "Send now"}</button></div>`;
 }
 let qBusy = false;
 // a handover from the queue is in: make its PDF, show it if the done screen is waiting for it, then send the PDF
@@ -15068,8 +15087,11 @@ async function afterQueued(x, res, pend, oldMsg) {
 async function processQueue() {
   if (qBusy || !SESSION || !Q().length) return; qBusy = true;
   try {
-    for (const x of Q()) {
-      if (x.error || (x.notBefore && Date.now() < x.notBefore)) continue;
+    const due = Q().filter(x => !x.error && !(x.notBefore && Date.now() < x.notBefore));
+    let i = 0;
+    for (const x0 of due) {
+      const x = Q().find(y => y.id === x0.id); if (!x) continue;
+      QPROG = {i: ++i, n: due.length, id: x.id}; renderQueue();
       try {
         if (x.kind === "handover") {
           const res = await api("handover", x.payload);
@@ -15113,15 +15135,16 @@ async function processQueue() {
         }
       } catch (e) {
         if (e instanceof Offline) { const q = Q(), it = q.find(y => y.id === x.id); if (it) { it.offlineAt = Date.now(); it.problem = e.bad ? e.message : ""; ls.set("ct-queue", q); } break; }
-        const q = Q(); const it = q.find(y => y.id === x.id); if (it) { it.error = e.message; ls.set("ct-queue", q); }
-        if (x.fast && FASTQ === x.id && current === "v-done") msg("d-msg", `<b>Not saved:</b> ${esc(e.message)}<br>Nothing went to the log. Do the handover again (Discard the one in the waiting list on the home screen).`, "err");
+        const q = Q(); const it = q.find(y => y.id === x.id), m = e.message || "Something went wrong.";
+        if (it) { if (/^DUPLICATE: /.test(m)) it.error = m; else { it.fail = m; it.tries = (it.tries || 0) + 1; it.notBefore = Date.now() + QGAP[Math.min(it.tries, QGAP.length) - 1] * 60000 * (busyErr(m) || e.retry ? 1 : 2); } ls.set("ct-queue", q); }
+        if (x.fast && FASTQ === x.id && current === "v-done") msg("d-msg", /^DUPLICATE: /.test(m) ? `Already in the custody log: ${esc(m.slice(11))}` : `<b>Not in the log yet:</b> ${esc(busyErr(m) ? "the server was busy" : m.replace(/\.+$/, ""))}.<br>It's kept on this phone and keeps trying by itself – you'll see it on the home screen until it's in. Nothing is lost.`, "warn");
       }
     }
-  } finally { qBusy = false; renderQueue(); }
+  } finally { qBusy = false; QPROG = null; renderQueue(); }
 }
 window.addEventListener("online", processQueue);
 // v4.10: retry by itself every minute while the app is open, and whenever it comes back to the screen
-setInterval(() => { if (!document.hidden && navigator.onLine && SESSION && Q().some(x => !x.error && !(x.notBefore && Date.now() < x.notBefore))) processQueue(); }, 60000);
+setInterval(() => { if (!document.hidden && navigator.onLine && SESSION && Q().some(x => !x.error && !(x.notBefore && Date.now() < x.notBefore))) processQueue(); }, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { BG.load(); processQueue(); usersCheck(); } });
 setTimeout(usersCheck, 4000);
 BG.load();
@@ -15255,11 +15278,11 @@ function init() {
   $("t-multi-next").onclick = pickNext;
   $("d-multi").onclick = async e => { const i = e.target.dataset.mpdf, t = e.target.dataset.mtags; if (i != null && MULTI[i]) savePdf(MULTI[i].bytes, MULTI[i].name);
     if (t != null && MULTI[t]) tagsOrFill(MULTI[t].res.items, MULTI[t].res.trail.bookedTo, "v-done", "d-msg"); };
-  $("queue-banner").onclick = e => { if (e.target.id === "q-retry") { e.target.disabled = true; e.target.textContent = "Sending..."; const q = Q(); q.forEach(x => { if (x.kind === "pdf") x.notBefore = 0; }); ls.set("ct-queue", q); processQueue(); } const d = e.target.dataset.qdel; if (d) queueDel(d); };
+  $("queue-banner").onclick = e => { if (e.target.id === "q-retry") { e.target.disabled = true; e.target.textContent = "Sending..."; const q = Q(); q.forEach(x => { if (!x.error) x.notBefore = 0; }); ls.set("ct-queue", q); processQueue(); } const d = e.target.dataset.qdel; if (d && (!e.target.dataset.adm || confirm("Remove this from the waiting list? It has NOT gone into the custody log and will be lost."))) queueDel(d); };
   $("go-out").onclick = startOut; $("go-ret").onclick = startRet; $("go-scan").onclick = () => { msg("f-msg", ""); $("f-ref").value = ""; show("v-find"); };
   // outbound
   $("o-pdf").onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPdfs(f); };
-  const addPaper = async e => { const fs = [...e.target.files]; e.target.value = ""; for (const f of fs) { if (OUT.photos.length >= 4) { msg("o-check", "Up to 4 photos.", "warn"); break; } try { OUT.photos.push(await imageToB64(f, 1600, 0.8)); } catch (er) { msg("o-check", esc(er.message), "err"); } } renderThumbsOut(); outSummary(); };
+  const addPaper = async e => { const fs = [...e.target.files]; e.target.value = ""; for (const f of fs) { if (OUT.photos.length >= 12) { msg("o-check", "Up to 12 photos.", "warn"); break; } try { OUT.photos.push(await imageToB64(f, 1280, 0.75)); } catch (er) { msg("o-check", esc(er.message), "err"); } } renderThumbsOut(); outSummary(); };
   $("o-paper").onchange = addPaper; $("o-paper-g").onchange = addPaper;
   $("o-thumbs").onclick = e => { const i = e.target.dataset.opdel; if (i != null) { OUT.photos.splice(Number(i), 1); renderThumbsOut(); } };
   $("o-manual").onclick = () => { manualOut(); };
@@ -15284,7 +15307,7 @@ function init() {
   });
   $("o-issues").addEventListener("change", async e => {
     if (e.target.dataset.ipic != null) { const iss = OUT.issues[Number(e.target.dataset.ipic)], fs = [...e.target.files]; e.target.value = ""; if (!fs.length || !iss) return;
-      try { for (const f of fs.slice(0, 4)) iss.photos.push(await imageToB64(f, 1600, 0.8)); iss.done = null; renderOut(true); msg("o-check", ""); } catch (er) { msg("o-check", esc(er.message), "err"); } return; } if (e.target.dataset.if === "bookedTo") outSummary(); });
+      try { for (const f of fs.slice(0, 12 - iss.photos.length)) iss.photos.push(await imageToB64(f, 1280, 0.75)); iss.done = null; renderOut(true); msg("o-check", ""); } catch (er) { msg("o-check", esc(er.message), "err"); } return; } if (e.target.dataset.if === "bookedTo") outSummary(); });
   $("o-issues").addEventListener("click", e => {
     const box = e.target.closest("[data-iss]"); if (!box) return; const k = Number(box.dataset.iss), iss = OUT.issues[k];
     const u = e.target.closest("[data-unlock]");   // v4.8: a ledger line is changed only on purpose
@@ -15382,8 +15405,8 @@ function init() {
   $("h-all").onclick = () => { const all = !HAND.list.every(i => HAND.received[i.k]); HAND.list.forEach(i => HAND.received[i.k] = all); renderHandItems(); };
   document.querySelectorAll("[data-clear]").forEach(b => b.onclick = () => PADS[b.dataset.clear[0]].clear());
   const addPhotos = async e => { const fs = [...e.target.files]; e.target.value = "";
-    for (const f of fs) { if (HAND.photos.length >= 6) { msg("h-msg", "Up to 6 photos.", "warn"); break; }
-      try { HAND.photos.push(await imageToB64(f, 1600, 0.8)); renderThumbs(); msg("h-msg", ""); handSave(); } catch (er) { msg("h-msg", esc(er.message), "err"); } } };
+    for (const f of fs) { if (HAND.photos.length >= 12) { msg("h-msg", "Up to 12 photos.", "warn"); break; }
+      try { HAND.photos.push(await imageToB64(f, 1280, 0.75)); renderThumbs(); msg("h-msg", ""); handSave(); } catch (er) { msg("h-msg", esc(er.message), "err"); } } };
   $("h-photo").onchange = addPhotos; $("h-photo-g").onchange = addPhotos;
   $("h-thumbs").onclick = e => { const i = e.target.dataset.pdel; if (i != null) { HAND.photos.splice(Number(i), 1); renderThumbs(); handSoon(); } };
   ["input", "change", "click"].forEach(ev => $("v-hand").addEventListener(ev, handSoon));
@@ -15446,7 +15469,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.21: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.22: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -15458,5 +15481,78 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "bcx-updated" && !(e.data.at && e.data.at <= since)) bar(); });
   const ask = () => { const c = navigator.serviceWorker.controller; if (c) c.postMessage({type: "bcx-ask", since}); };
   setTimeout(ask, 4000); setTimeout(ask, 20000);
+  // also check for a new version when the app comes back to the front - Android often resumes it without reloading, so
+  // it never asked (at most every 10 minutes, only with signal; the browser compares one small file)
+  let last = Date.now(); const check = () => { if (document.hidden || !navigator.onLine || Date.now() - last < 10 * 60e3) return; last = Date.now();
+    navigator.serviceWorker.getRegistration().then(r => r && r.update()).then(() => setTimeout(ask, 6000)).catch(() => {}); };
+  document.addEventListener("visibilitychange", check); window.addEventListener("online", check); setInterval(check, 30 * 60e3);
 })();</script>
+<!-- bcx-lock v1 (shared by every BCX app): after 30 min without use the app locks; only the PIN is typed to carry on.
+     The PIN is checked on this phone (same salted hash the custody handovers use), so it works with no signal and nothing
+     waiting to send is touched. 5 wrong PINs log the phone out. The stores big screen (?screen=1), group leaders and stores never lock. -->
+<script>
+(() => {
+  if (/[?&]screen=1\b/.test(location.search)) return;
+  const IDLE = 30 * 60e3, K = "bcx-last-use", L = "bcx-locked", root = new URL(location.pathname.split("/").filter(Boolean).length ? "../" : "./", location.href).href;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // group leaders and stores work on their PCs: they never lock (engineers' phones do)
+  const sess = () => { const s = get("ct-session"); return s && s.token && s.user && !s.user.gl && s.user.role !== "STORES" ? s : null; };
+  let box = null, lastW = 0;
+  const touch = force => { const s = sess(); if (!s || box) return; const now = Date.now(); if (!force && now - lastW < 15e3) return; lastW = now; set(K, {t: now, tok: s.token}); };
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function pinOk(s, pin) {
+    const u = (s.users || []).find(x => x.code === s.user.code) || s.user;
+    if (!u.pv || !window.crypto || !crypto.subtle) return null;
+    const [salt, h] = u.pv.split("$");
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pin).trim()), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: b64(salt), iterations: s.pinIter || 10000}, key, 256));
+    return btoa(String.fromCharCode(...bits)) === h;
+  }
+  function out(s) { try { localStorage.setItem("bcx-last-code", JSON.stringify(s.user.code)); localStorage.removeItem("ct-session"); localStorage.removeItem(L); } catch (e) {} location.href = root; }
+  function lock(s) {
+    if (box) return; set(L, s.token);
+    const esc = t => String(t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+    box = document.createElement("div"); box.id = "bcx-lock";
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(9,20,34,.96);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+    box.innerHTML = `<form style="background:#fff;color:#111;border-radius:16px;padding:22px 20px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)" autocomplete="off">
+      <div style="font-size:28px;line-height:1">&#128274;</div>
+      <div style="font-weight:700;font-size:18px;margin:8px 0 2px">Locked</div>
+      <div style="font-size:14px;color:#444;margin-bottom:14px">Not used for 30 minutes. <b>${esc(s.user.name)}</b> (${esc(s.user.code)}), enter your PIN to carry on. Nothing is lost.</div>
+      <input type="password" inputmode="numeric" name="bcx-lock-pin" autocomplete="off" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px;color:#111;background:#fff;letter-spacing:4px">
+      <div class="lm" style="min-height:20px;font-size:13px;color:#b91c1c;margin:8px 0"></div>
+      <button style="width:100%;padding:13px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#0b5cad;color:#fff">Unlock</button>
+      <button type="button" class="lo" style="width:100%;margin-top:10px;padding:10px;font-size:14px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#333">Not ${esc(s.user.name.split(" ")[0])}? Log out</button></form>`;
+    document.body.appendChild(box);
+    const f = box.querySelector("form"), inp = f.querySelector("input"), m = f.querySelector(".lm");
+    setTimeout(() => inp.focus(), 50);
+    f.querySelector(".lo").onclick = () => out(s);
+    f.onsubmit = async e => {
+      e.preventDefault(); const pin = inp.value.trim(); if (!pin) return;
+      m.style.color = "#444"; m.textContent = "Checking...";
+      let ok = null; try { ok = await pinOk(s, pin); } catch (er) {}
+      if (ok === null) { m.style.color = "#b91c1c"; m.textContent = "This phone can't check the PIN. Log out and log in again."; return; }
+      if (!ok) { const n = (get("bcx-lock-fails") || 0) + 1; set("bcx-lock-fails", n); inp.value = "";
+        if (n >= 5) { try { localStorage.removeItem("bcx-lock-fails"); } catch (er) {} return out(s); }
+        m.style.color = "#b91c1c"; m.textContent = `Wrong PIN (${5 - n} tries left).`; return; }
+      try { localStorage.removeItem("bcx-lock-fails"); localStorage.removeItem(L); } catch (er) {}
+      box.remove(); box = null; touch(true);
+    };
+  }
+  function check() {
+    const s = sess(); if (!s) { if (box) { box.remove(); box = null; } return; }
+    const r = get(K), l = get(L);
+    if (box) { if (l !== s.token) { box.remove(); box = null; } return; }   // unlocked in another BCX app
+    if (l && l === s.token) return lock(s);                                     // locked in another BCX app
+    if (!r || r.tok !== s.token) return touch(true);                            // a new login: start the clock
+    if (Date.now() - r.t > IDLE) return lock(s);
+  }
+  ["pointerdown", "keydown", "touchstart", "scroll"].forEach(ev => window.addEventListener(ev, () => touch(), {passive: true, capture: true}));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) touch(true); else check(); });
+  window.addEventListener("pagehide", () => touch(true));
+  window.addEventListener("storage", e => { if (e.key === L || e.key === "ct-session") check(); });
+  setInterval(() => { if (!document.hidden) check(); }, 30e3);
+  if (document.body) check(); else document.addEventListener("DOMContentLoaded", check);
+})();
+</script>
 </body></html>
