@@ -175,7 +175,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.23</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.24</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -211,6 +211,8 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     <input type="search" id="t-search" placeholder="Search: ref, engineer, serial, item, BI, date" autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;font:400 16px/1.2 var(--body);padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);color:var(--ink)">
     <div class="row" id="t-filter"><label class="small"><input type="checkbox" id="t-done"> Include completed</label><span class="small" id="t-count" style="margin-left:auto"></span></div>
     <div class="list" id="t-list"><div class="empty">Loading...</div></div>
+    <div id="t-remind-all" hidden style="margin-top:10px"><button class="btn block" id="t-remind-go">&#9993; Remind everyone with open trails</button>
+      <div class="small" style="margin-top:4px">Emails each holder, and the engineer each trail is for (outbound) or from (return), their open trails with the custody PDFs. This also goes out by itself at 07:00 and 15:00.</div><div class="msg" id="t-remind-msg"></div></div>
     <div class="multibar" id="t-multi-go" hidden><button class="btn primary block" id="t-multi-next">Hand over</button><div class="msg" id="t-multi-msg"></div></div>
   </section>
    <!-- v4.5: settings moved off the header (Admin only), log out for anyone who opens Custody on its own -->
@@ -326,6 +328,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     <dl class="kv" id="tv-kv"></dl>
     <button class="btn primary block" id="tv-hand">Hand over these items</button>
     <button class="btn block" id="tv-tags" hidden>Download fault tags</button>
+    <button class="btn block" id="tv-remind" hidden>&#9993; Email a reminder to close it</button>
     <div id="tv-cancelled" class="warnbox" hidden></div>
     <div class="msg" id="tv-msg"></div>
     <button class="btn block" id="tv-ret" hidden>Close – returned to stores</button>
@@ -13593,7 +13596,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.23";
+const APP_VERSION = "4.24";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -13686,7 +13689,7 @@ function handWork() { if (current === "v-hand" && HAND) handSave(); return curre
 window.addEventListener("popstate", e => {
   if (handWork() && !confirm("Leave this handover? The ticks, photos and note are kept, but both people will need to sign again.")) { history.pushState({v: "v-hand"}, "", location.pathname + location.search); return; }
   const v = e.state && e.state.v; if (!SESSION) show("v-login", false); else if (v && ((v !== "v-done" && v !== "v-hand") || (v === "v-done" && current === "v-tagfill"))) show(v, false); else goHome(false); });
-function renderWho() { const w = $("who"); if (w) w.innerHTML = SESSION ? `Logged in as <b>${esc(me().name)}</b> (${esc(me().code)})` : ""; $("btn-settings").hidden = !(SESSION && me().role === "ADMIN"); }
+function renderWho() { if ($("t-remind-all")) $("t-remind-all").hidden = !(SESSION && me().role === "ADMIN"); const w = $("who"); if (w) w.innerHTML = SESSION ? `Logged in as <b>${esc(me().name)}</b> (${esc(me().code)})` : ""; $("btn-settings").hidden = !(SESSION && me().role === "ADMIN"); }
 
 /* ---------- login ---------- */
 function fillCodes() { const act = new Set(users().map(u => u.code)); $("codes").innerHTML = RES_DEFAULT.filter(r => !act.size || act.has(r[0])).map(r => `<option value="${esc(r[0])}">${esc(title(r[1]))}</option>`).join(""); }
@@ -15164,7 +15167,7 @@ function renderTrail() {
   $("tv-ref").textContent = t.ref;
   $("tv-status").innerHTML = statusChip(t);
   $("tv-kv").innerHTML = [["Type", t.type === "OUT" ? "Outbound (office to engineer)" : "Return (to stores)"], [t.type === "OUT" ? "Booked to" : "From boot of", `${t.bookedToName} (${t.bookedTo})`],
-    ["Nav document", t.navDoc || "-"], ["Now with", `${t.currentHolderName} (${t.currentHolder})`], ["Started", `${t.created} by ${t.createdBy}`], ["Items", `${t.items}${t.shortItems ? ` (${t.shortItems} missing)` : ""}`]]
+    ["Nav document", t.navDoc || "-"], ["Now with", `${t.currentHolderName} (${t.currentHolder})`], ["Started", `${t.created} by ${t.createdBy}`], ["Items", `${t.items}${t.shortItems ? ` (${t.shortItems} missing)` : ""}`]].concat(t.reminded ? [["Reminded", t.reminded]] : [])
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
   const canHand = !closed(t);
   $("tv-hand").hidden = !canHand;
@@ -15184,6 +15187,9 @@ function renderTrail() {
   const holderU = users().find(u => u.code === t.currentHolder);
   $("tv-ret").hidden = !(t.type === "OUT" && t.status === "OPEN" && holderU && holderU.role === "STORES" && (me().role === "STORES" || me().role === "ADMIN")); $("tv-retbox").hidden = true;
   $("tv-cancel").hidden = !(me().role === "ADMIN" && !closed(t));
+  // v4.24 (script 2.37): Admin emails whoever holds an open trail to close it, with the latest custody PDF attached
+  const rb = $("tv-remind"); rb.hidden = !(me().role === "ADMIN" && t.status === "OPEN" && t.currentHolder !== me().code); rb.disabled = false;
+  rb.innerHTML = `&#9993; Email ${esc(String(t.currentHolderName || "").split(" ")[0])} a reminder to close it`;
   $("tv-hops").innerHTML = (t.hops === 0 ? `<div class="empty">Prepared by ${esc(t.createdBy)} on ${esc(t.created)}. Not handed over yet.</div>` : "") + hops.map(h => `<div class="hop"><span class="no">${h.hop}</span><div><b>${esc(h.giver.name)}</b> to <b>${esc(h.receiver.name)}</b><br><span class="small">${esc(h.at)} · ${h.itemsReceived} item${h.itemsReceived === 1 ? "" : "s"}${h.short ? ` · <b style="color:var(--poor)">not received: ${esc(h.short)}</b>` : ""}${h.note ? "<br>Note: " + esc(h.note) : ""}</span>
     ${h.confirmed === "NO" ? `<br><span class="unconf">Not signed by ${esc(h.giver.name)}: collected without custody.</span>${h.giver.code === me().code ? ` <button class="btn small primary" data-confirm="${h.hop}">Confirm and sign</button>` : me().role === "ADMIN" ? ` <button class="btn small" data-approve="${h.hop}">Approve as Admin</button>` : ' <span class="small">Waiting for them to confirm.</span>'}`
       : h.confirmed ? `<br><span class="small" style="color:var(--good)">${esc(h.confirmed)}</span>` : ""}
@@ -15272,6 +15278,22 @@ function init() {
   $("s-test").onclick = async () => { const v = $("s-api").value.trim(); if (v) ls.set("ct-api", v); msg("s-msg", '<span class="spinner"></span> Testing...'); try { const j = await api("ping", {}, {noLogout: true}); msg("s-msg", `Connected. Script version ${esc(j.version)}.`, "ok"); } catch (e) { msg("s-msg", esc(e.message), "err"); } };
   $("s-logout").onclick = logout; $("h-logout").onclick = () => { if (confirm("Log out of the field apps on this phone?")) logout(); };
   $("t-refresh").onclick = () => { loadTrails(); processQueue(); };
+  $("t-remind-go").onclick = async () => {
+    if (!confirm("Email everyone who has an open custody trail (and the engineers they're for / from) a reminder now?")) return;
+    const b = $("t-remind-go"); b.disabled = true; msg("t-remind-msg", '<span class="spinner"></span> Sending the reminders... (this can take a minute)');
+    try { const r = await api("remindAll", {}); msg("t-remind-msg", `Reminders emailed to <b>${r.people}</b> ${r.people === 1 ? "person" : "people"} about ${r.trails} open trail${r.trails === 1 ? "" : "s"}. You get the summary at the next digest.` +
+        (r.skipped && r.skipped.length ? `<br>Not emailed: ${esc(r.skipped.join(", "))}.` : ""), r.skipped && r.skipped.length ? "warn" : "ok"); loadTrails(); }
+    catch (e) { msg("t-remind-msg", e instanceof Offline ? "No signal: nothing was sent. Try again when you have signal." : esc(e.message), "err"); }
+    finally { b.disabled = false; }
+  };
+  $("tv-remind").onclick = async () => {
+    const t = TRAIL && TRAIL.trail; if (!t) return;
+    if (!confirm(`Email ${t.currentHolderName} a reminder to close ${t.ref}, with the custody PDF?`)) return;
+    const b = $("tv-remind"); b.disabled = true; msg("tv-msg", '<span class="spinner"></span> Sending the reminder...');
+    try { const r = await api("remindTrail", {ref: t.ref}); t.reminded = r.reminded; renderTrail();
+      msg("tv-msg", `Reminder emailed to <b>${esc(r.to)}</b> (${esc(r.email)})${r.pdf ? " with the custody PDF" : " (no PDF on this trail yet)"}. You get a copy.`, "ok"); }
+    catch (e) { b.disabled = false; msg("tv-msg", e instanceof Offline ? "No signal: the reminder wasn't sent. Try again when you have signal." : esc(e.message), "err"); }
+  };
   $("t-done").onchange = loadTrails;
   $("t-search").addEventListener("input", onSearch);
   $("t-list").onclick = e => { const b = e.target.closest("[data-ref]"); if (!b) return; if (PICK) togglePick(b.dataset.ref); else openTrail(b.dataset.ref); };
@@ -15470,7 +15492,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.23: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.24: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
