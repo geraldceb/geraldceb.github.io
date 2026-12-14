@@ -175,7 +175,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.25</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.26</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -13612,7 +13612,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.25";
+const APP_VERSION = "4.26";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -13786,7 +13786,7 @@ let TRAILS_DONE = false, searchTimer = null;
 const searchQ = () => ($("t-search") ? $("t-search").value : "").trim();
 function matches(t, q) {
   if (!q) return true;
-  const hay = [t.ref, t.type === "OUT" ? "outbound office collect" : "return", t.status === "CANCELLED" ? "cancelled closed" : t.returned ? "returned to stores complete closed" : t.status === "COMPLETE" ? "complete completed closed" : t.hops === 0 ? "prepared open" : "open",
+  const hay = [t.ref, t.navReturned || "", t.type === "OUT" ? "outbound office collect" : "return", t.status === "CANCELLED" ? "cancelled closed" : t.returned ? "returned to stores complete closed" : t.status === "COMPLETE" ? "complete completed closed" : t.hops === 0 ? "prepared open" : "open",
     t.bookedTo, t.bookedToName, t.currentHolder, t.currentHolderName, t.createdBy, t.navDoc, t.created, t.lastHopAt, t.completedAt, t.find,
     t.unconfirmed ? "unconfirmed not signed without custody" : ""].join(" ").toLowerCase();
   return q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
@@ -13889,7 +13889,12 @@ function setPick(on) {
   $("t-multi").textContent = on ? "Cancel" : "Select several"; $("t-multi-hint").hidden = !on;
   msg("t-multi-msg", ""); renderTrailList();
 }
-function statusChip(t) { if (t.returned) return '<span class="chip ok">Returned to stores</span>'; return t.status === "CANCELLED" ? '<span class="chip bad">Cancelled</span>' : `<span class="chip ${t.status === "COMPLETE" ? "ok" : "open"}">${t.status === "COMPLETE" ? "Complete" : t.hops === 0 ? "Prepared" : "Open"}</span>`; }
+/* v4.26: a return trail partly closed from Nav boot returns: "3 items returned in Nav (BR...) · 11 still with Veron" */
+function navPart(t) { const m = /^(\d+) of (\d+) items? returned in Nav \(([^)]*)\)/.exec(t.navReturned || ""); return m ? {back: +m[1], all: +m[2], docs: m[3]} : null; }
+function navLine(t) { const n = navPart(t); if (!n) return "";
+  const left = n.all - n.back, done = t.status === "COMPLETE";
+  return `<b style="color:var(--good)">${n.back} item${n.back === 1 ? "" : "s"} returned in Nav (${esc(n.docs)})</b>` + (left && !done ? ` · <b style="color:var(--warn)">${left} still with ${esc(t.currentHolderName)}</b>` : done && !left ? "" : ""); }
+function statusChip(t) { if (t.returned) return '<span class="chip ok">Returned to stores</span>'; if (t.status === "OPEN" && navPart(t)) return '<span class="chip open">Part returned</span>'; return t.status === "CANCELLED" ? '<span class="chip bad">Cancelled</span>' : `<span class="chip ${t.status === "COMPLETE" ? "ok" : "open"}">${t.status === "COMPLETE" ? "Complete" : t.hops === 0 ? "Prepared" : "Open"}</span>`; }
 function renderTrailList() {
   const box = $("t-list");
   const q = searchQ();
@@ -13901,7 +13906,7 @@ function renderTrailList() {
       return `<button class="trow ${cls}" data-ref="${esc(t.ref)}"><span class="r1">${PICK ? `<span class="tick">${picked ? "&#10003;" : ""}</span>` : ""}<span class="ref">${esc(t.ref)}</span>
         ${statusChip(t)}
         <span class="chip">${t.type === "OUT" ? "Outbound" : "Return"}</span>${t.shortItems ? `<span class="chip bad">${t.shortItems} missing</span>` : ""}${t.waitingForMe ? '<span class="chip bad">Confirm: you</span>' : t.unconfirmed ? '<span class="chip bad">Not signed by giver</span>' : ""}</span>
-        <span class="r2">${t.type === "OUT" ? "For " + esc(t.bookedToName || t.bookedTo) : "From " + esc(t.bookedToName || t.bookedTo)} · ${t.items} item${t.items === 1 ? "" : "s"} · now with <b>${esc(t.currentHolderName)}</b><br>${esc(t.lastHopAt)}${t.navDoc ? " · " + esc(t.navDoc) : ""}</span></button>`;
+        <span class="r2">${t.type === "OUT" ? "For " + esc(t.bookedToName || t.bookedTo) : "From " + esc(t.bookedToName || t.bookedTo)} · ${navLine(t) || `${t.items} item${t.items === 1 ? "" : "s"} · now with <b>${esc(t.currentHolderName)}</b>`}<br>${esc(t.lastHopAt)}${t.navDoc ? " · " + esc(t.navDoc) : ""}</span></button>`;
     }).join("") : `<div class="empty">${q ? "Nothing matches “" + esc(q) + "”." + ($("t-done").checked || TRAILS_DONE ? "" : " Searching completed trails too...") : "No open trails."}</div>`;
   $("t-multi").textContent = PICK ? "Cancel" : "Select several"; $("t-multi-hint").hidden = !PICK;
   $("t-multi").hidden = !PICK && TRAILS.filter(t => !closed(t)).length < 2;
@@ -15558,7 +15563,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.25: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.26: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
