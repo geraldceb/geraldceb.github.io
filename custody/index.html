@@ -175,7 +175,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.24</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.25</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -211,6 +211,9 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     <input type="search" id="t-search" placeholder="Search: ref, engineer, serial, item, BI, date" autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;font:400 16px/1.2 var(--body);padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);color:var(--ink)">
     <div class="row" id="t-filter"><label class="small"><input type="checkbox" id="t-done"> Include completed</label><span class="small" id="t-count" style="margin-left:auto"></span></div>
     <div class="list" id="t-list"><div class="empty">Loading...</div></div>
+    <div id="t-navret" hidden style="margin-top:10px"><button class="btn block" id="t-navret-go">&#8617; Close return trails from Nav boot returns</button>
+      <input type="file" id="t-navret-file" accept=".xlsx" hidden>
+      <div class="small" style="margin-top:4px">Upload the Item Ledger Entries export with the boot returns (BR). You see what matches before anything changes.</div><div class="msg" id="t-navret-msg"></div></div>
     <div id="t-remind-all" hidden style="margin-top:10px"><button class="btn block" id="t-remind-go">&#9993; Remind everyone with open trails</button>
       <div class="small" style="margin-top:4px">Emails each holder, and the engineer each trail is for (outbound) or from (return), their open trails with the custody PDFs. This also goes out by itself at 07:00 and 15:00.</div><div class="msg" id="t-remind-msg"></div></div>
     <div class="multibar" id="t-multi-go" hidden><button class="btn primary block" id="t-multi-next">Hand over</button><div class="msg" id="t-multi-msg"></div></div>
@@ -406,6 +409,19 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 </section>
 
 <!-- DONE -->
+<section id="v-navret" hidden style="display:grid;gap:16px">
+  <section class="card">
+    <h2>Nav boot returns</h2>
+    <div class="small mono" id="nr-file" style="word-break:break-all;margin-bottom:6px"></div>
+    <div class="small" id="nr-sum"></div>
+    <div class="small" style="margin-top:6px">An item counts as back at stores when a boot return posted on or after the trail started has the same serial or tag, or (no serial) the same item from that engineer's boot. Untick anything that is wrong.</div>
+  </section>
+  <div id="nr-list" style="display:grid;gap:12px"></div>
+  <section class="card" id="nr-foot">
+    <button class="btn primary block" id="nr-apply">Close the ticked items</button>
+    <div class="msg" id="nr-msg"></div>
+  </section>
+</section>
 <section id="v-done" hidden style="display:grid;gap:16px">
   <section class="card center">
     <div class="done-ic">&#10003;</div>
@@ -13596,7 +13612,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.24";
+const APP_VERSION = "4.25";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -13675,7 +13691,7 @@ async function api(action, data, opts) {
 }
 
 /* ---------- views ---------- */
-const VIEWS = ["v-login", "v-home", "v-out", "v-collected", "v-ret", "v-find", "v-trail", "v-hand", "v-done", "v-settings", "v-tagfill"];
+const VIEWS = ["v-login", "v-home", "v-out", "v-collected", "v-ret", "v-find", "v-trail", "v-hand", "v-done", "v-settings", "v-tagfill", "v-navret"];
 let current = "";
 function show(v, push) {
   VIEWS.forEach(x => $(x).hidden = x !== v); current = v; window.scrollTo(0, 0);
@@ -13689,7 +13705,7 @@ function handWork() { if (current === "v-hand" && HAND) handSave(); return curre
 window.addEventListener("popstate", e => {
   if (handWork() && !confirm("Leave this handover? The ticks, photos and note are kept, but both people will need to sign again.")) { history.pushState({v: "v-hand"}, "", location.pathname + location.search); return; }
   const v = e.state && e.state.v; if (!SESSION) show("v-login", false); else if (v && ((v !== "v-done" && v !== "v-hand") || (v === "v-done" && current === "v-tagfill"))) show(v, false); else goHome(false); });
-function renderWho() { if ($("t-remind-all")) $("t-remind-all").hidden = !(SESSION && me().role === "ADMIN"); const w = $("who"); if (w) w.innerHTML = SESSION ? `Logged in as <b>${esc(me().name)}</b> (${esc(me().code)})` : ""; $("btn-settings").hidden = !(SESSION && me().role === "ADMIN"); }
+function renderWho() { if ($("t-remind-all")) $("t-remind-all").hidden = !(SESSION && me().role === "ADMIN"); if ($("t-navret")) $("t-navret").hidden = !(SESSION && me().role === "ADMIN"); const w = $("who"); if (w) w.innerHTML = SESSION ? `Logged in as <b>${esc(me().name)}</b> (${esc(me().code)})` : ""; $("btn-settings").hidden = !(SESSION && me().role === "ADMIN"); }
 
 /* ---------- login ---------- */
 function fillCodes() { const act = new Set(users().map(u => u.code)); $("codes").innerHTML = RES_DEFAULT.filter(r => !act.size || act.has(r[0])).map(r => `<option value="${esc(r[0])}">${esc(title(r[1]))}</option>`).join(""); }
@@ -14673,7 +14689,7 @@ async function importLedger(file) {
  * HANDOVER
  * ==================================================================== */
 let HAND = null;
-const GONE = /^(Missing|Removed|Cancelled)/;   // not handed over any more
+const GONE = /^(Missing|Removed|Cancelled|Returned)/;   // not handed over any more (v4.25: + returned in Nav)
 // v4.0: on the first handover of a return, an unticked item is simply left off (it stays in the boot); faulty ones need a reason
 function trailOf(it) { return HAND.multi ? (HAND.groups.find(g => g.trail.ref === it.ref) || {}).trail : HAND.trail; }
 function canLeave(it) { const t = trailOf(it); return !!t && t.type === "RET" && (HAND.isNew || Number(t.hops) === 0); }
@@ -15167,7 +15183,7 @@ function renderTrail() {
   $("tv-ref").textContent = t.ref;
   $("tv-status").innerHTML = statusChip(t);
   $("tv-kv").innerHTML = [["Type", t.type === "OUT" ? "Outbound (office to engineer)" : "Return (to stores)"], [t.type === "OUT" ? "Booked to" : "From boot of", `${t.bookedToName} (${t.bookedTo})`],
-    ["Nav document", t.navDoc || "-"], ["Now with", `${t.currentHolderName} (${t.currentHolder})`], ["Started", `${t.created} by ${t.createdBy}`], ["Items", `${t.items}${t.shortItems ? ` (${t.shortItems} missing)` : ""}`]].concat(t.reminded ? [["Reminded", t.reminded]] : [])
+    ["Nav document", t.navDoc || "-"], ["Now with", `${t.currentHolderName} (${t.currentHolder})`], ["Started", `${t.created} by ${t.createdBy}`], ["Items", `${t.items}${t.shortItems ? ` (${t.shortItems} missing)` : ""}`]].concat(t.reminded ? [["Reminded", t.reminded]] : []).concat(t.navReturned ? [["Nav returns", t.navReturned]] : [])
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("");
   const canHand = !closed(t);
   $("tv-hand").hidden = !canHand;
@@ -15176,7 +15192,7 @@ function renderTrail() {
   $("tv-items").innerHTML = items.map(it => {
     const miss = /^Missing/.test(it.status);
     return `<div class="item ${miss ? "miss" : it.condition === "RTC" ? "rtc" : "sel"}"><div><span class="desc">${esc(it.description || it.itemNo)}</span> <span class="chip ${it.condition === "RTC" ? "rtc" : ""}">${esc(it.condition)}</span>
-      <br><span class="meta">${esc(it.itemNo)} · S/N ${esc(it.serial || "-")} · Tag ${esc(it.tag || "-")}${it.so ? " · " + esc(it.so) : ""}</span><br><span class="small" style="${miss ? "color:var(--poor);font-weight:600" : ""}">${esc(it.status)}</span>
+      <br><span class="meta">${esc(it.itemNo)} · S/N ${esc(it.serial || "-")} · Tag ${esc(it.tag || "-")}${it.so ? " · " + esc(it.so) : ""}</span><br><span class="small" style="${miss ? "color:var(--poor);font-weight:600" : /^Returned/.test(it.status) ? "color:var(--good);font-weight:600" : ""}">${esc(it.status)}</span>
       ${it.found ? `<br><span class="small" style="color:var(--good)">${esc(it.found.replace(/^.*?; found/, "Found"))}</span>` : ""}
       ${miss && canFind ? `<div class="row" style="margin-top:6px"><button class="btn small primary" data-found="${it.line}">Found it</button></div>` : ""}</div></div>`;
   }).join("");
@@ -15278,6 +15294,56 @@ function init() {
   $("s-test").onclick = async () => { const v = $("s-api").value.trim(); if (v) ls.set("ct-api", v); msg("s-msg", '<span class="spinner"></span> Testing...'); try { const j = await api("ping", {}, {noLogout: true}); msg("s-msg", `Connected. Script version ${esc(j.version)}.`, "ok"); } catch (e) { msg("s-msg", esc(e.message), "err"); } };
   $("s-logout").onclick = logout; $("h-logout").onclick = () => { if (confirm("Log out of the field apps on this phone?")) logout(); };
   $("t-refresh").onclick = () => { loadTrails(); processQueue(); };
+  /* v4.25 (script 2.39): Admin closes open return trails from a Nav boot return list - preview, untick, apply */
+  let NR = null;
+  $("t-navret-go").onclick = () => { $("t-navret-file").value = ""; $("t-navret-file").click(); };
+  $("t-navret-file").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    msg("t-navret-msg", '<span class="spinner"></span> Reading ' + esc(f.name) + '...');
+    try {
+      const rows = await XLSX_MINI.read(f), hi = rows.findIndex(r => r && r.some(c => /^document no/i.test(String(c || ""))));
+      if (hi < 0) throw new Error("That isn't an Item Ledger Entries export (no Document No. column).");
+      const H = rows[hi].map(c => String(c || "").trim().toLowerCase()), col = (...n) => { for (const x of n) { const i = H.indexOf(x); if (i >= 0) return i; } return -1; };
+      const cD = col("document no."), cP = col("posting date"), cI = col("item no."), cS = col("serial no."), cT = col("tag no."), cF = col("transfer-from", "location code");
+      const day = v => typeof v === "number" ? XLSX_MINI.serialToDate(v).toISOString().slice(0, 10) : (m => m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : String(v || "").slice(0, 10))(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v || "")));
+      const lines = rows.slice(hi + 1).filter(r => r && /^BR/i.test(String(r[cD] || ""))).map(r => ({doc: String(r[cD]), date: day(r[cP]), item: String(r[cI] || ""), serial: String(r[cS] ?? ""), tag: String(r[cT] ?? ""), from: String(r[cF] || "")}));
+      if (!lines.length) throw new Error("No boot return (BR) lines in " + f.name + ".");
+      msg("t-navret-msg", '<span class="spinner"></span> Matching ' + lines.length + ' boot return lines against the open return trails...');
+      const r = await api("navReturnsPreview", {lines});
+      NR = {lines, file: f.name, res: r}; msg("t-navret-msg", ""); renderNavRet(); show("v-navret");
+    } catch (er) { msg("t-navret-msg", er instanceof Offline ? "No signal: try again when you have signal." : esc(er.message), "err"); }
+  };
+  function renderNavRet() {
+    const r = NR.res, full = r.trails.filter(t => t.complete), part = r.trails.filter(t => !t.complete);
+    $("nr-file").textContent = NR.file;
+    $("nr-sum").innerHTML = `<b>${r.lines}</b> boot return lines read, <b>${r.used}</b> match items on open return trails (${r.open} open). <b>${full.length}</b> trail${full.length === 1 ? "" : "s"} would be completed, <b>${part.length}</b> partly returned.`;
+    const card = t => `<section class="card" data-nr="${esc(t.ref)}" style="padding:12px">
+      <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" data-nrall="${esc(t.ref)}" checked style="margin-top:4px">
+        <span><b class="mono">${esc(t.ref)}</b> ${t.complete ? '<span class="chip ok">Completes</span>' : '<span class="chip open">Stays open</span>'}<br>
+        <span class="small">From ${esc(t.from)}'s boot · now with ${esc(t.holder)} · started ${esc(t.created)}</span></span></label>
+      <div style="margin-top:8px;display:grid;gap:6px">${t.items.map(i => `<div class="small" style="display:flex;gap:8px;align-items:flex-start;${i.br ? "" : "opacity:.7"}">
+        ${i.br ? `<input type="checkbox" data-nrl="${esc(t.ref)}|${i.line}" checked style="margin-top:2px">` : '<span style="width:16px"></span>'}
+        <span><b>${esc(i.desc || i.item)}</b> ${esc(i.item)}${i.serial ? " · S/N " + esc(i.serial) : ""}<br>
+        ${i.br ? `<span style="color:var(--good)">&#10003; ${esc(i.br.doc)} · ${esc(i.br.date)} · by ${esc(i.br.how)}</span>` : i.already ? `<span style="color:var(--good)">Already returned: ${esc(i.status)}</span>` : `<span style="color:var(--warn)">Still out: not on a boot return yet (${esc(i.status)})</span>`}</span></div>`).join("")}</div></section>`;
+    $("nr-list").innerHTML = (full.length ? `<h3 style="margin:4px 2px 0">Will be completed (${full.length})</h3>` + full.map(card).join("") : "")
+      + (part.length ? `<h3 style="margin:8px 2px 0">Partly returned – stay open for the rest (${part.length})</h3>` + part.map(card).join("") : "")
+      + (!r.trails.length ? '<section class="card"><div class="empty">Nothing on this list matches an open return trail.</div></section>' : "");
+    $("nr-foot").hidden = !r.trails.length; $("nr-apply").disabled = false; msg("nr-msg", "");
+  }
+  $("nr-list").onchange = e => {
+    const a = e.target.dataset.nrall; if (a) document.querySelectorAll(`[data-nrl^="${CSS.escape(a)}|"]`).forEach(x => x.checked = e.target.checked);
+    const l = e.target.dataset.nrl; if (l) { const ref = l.split("|")[0], ls = [...document.querySelectorAll(`[data-nrl^="${CSS.escape(ref)}|"]`)]; document.querySelector(`[data-nrall="${CSS.escape(ref)}"]`).checked = ls.some(x => x.checked); }
+  };
+  $("nr-apply").onclick = async () => {
+    const picks = {}; document.querySelectorAll("[data-nrl]:checked").forEach(x => { const [ref, line] = x.dataset.nrl.split("|"); (picks[ref] = picks[ref] || []).push(+line); });
+    const n = Object.values(picks).reduce((a, b) => a + b.length, 0); if (!n) return msg("nr-msg", "Nothing is ticked.", "warn");
+    if (!confirm(`Mark ${n} item${n === 1 ? "" : "s"} on ${Object.keys(picks).length} trail${Object.keys(picks).length === 1 ? "" : "s"} as returned in Nav?`)) return;
+    $("nr-apply").disabled = true; msg("nr-msg", '<span class="spinner"></span> Closing...');
+    try { const r = await api("navReturnsApply", {lines: NR.lines, picks});
+      msg("nr-msg", `Done: <b>${r.completed}</b> trail${r.completed === 1 ? "" : "s"} completed, <b>${r.partly}</b> partly returned (still open for the rest), ${r.items} item${r.items === 1 ? "" : "s"} marked returned.`, "ok");
+      loadTrails(); }
+    catch (er) { $("nr-apply").disabled = false; msg("nr-msg", er instanceof Offline ? "No signal: nothing was changed. Try again when you have signal." : esc(er.message), "err"); }
+  };
   $("t-remind-go").onclick = async () => {
     if (!confirm("Email everyone who has an open custody trail (and the engineers they're for / from) a reminder now?")) return;
     const b = $("t-remind-go"); b.disabled = true; msg("t-remind-msg", '<span class="spinner"></span> Sending the reminders... (this can take a minute)');
@@ -15492,7 +15558,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.24: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.25: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
