@@ -67,7 +67,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">My Boot Stock</b><p class="small" style="margin:0">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
 <!-- v1.7: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>My Boot Stock</b><small>v1.16 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>My Boot Stock</b><small>v1.17 · Developed by Gerald Pakree</small></div></div></header>
 <main class="wrap" id="app" hidden>
   <section class="card">
     <div class="row"><span id="who" style="flex:1"></span></div>
@@ -77,8 +77,13 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <div class="msg" id="led-msg"></div>
   </section>
   <section class="card" id="team" hidden>
-    <h2>Team summary <span class="aside">tap a name</span></h2>
-    <div style="overflow-x:auto"><table><thead><tr><th>Engineer</th><th class="n">Working</th><th class="n">Over 30d</th><th class="n">Faulty</th><th class="n">8+d</th><th class="n">Oldest</th></tr></thead><tbody id="team-b"></tbody></table></div>
+    <h2>Team <span class="aside" id="tv-hint">tap a name</span></h2>
+    <div class="seg" id="tv" role="group" aria-label="Team view" style="margin-bottom:10px">
+      <button data-tv="eng" aria-pressed="true">By engineer</button><button data-tv="item" aria-pressed="false">By item</button><button data-tv="age" aria-pressed="false">By age</button><button data-tv="cust" aria-pressed="false">Faulty by customer</button><button data-tv="old" aria-pressed="false">Oldest</button></div>
+    <div class="row" id="tv-tools" hidden style="margin-bottom:8px"><input id="tq" type="search" placeholder="Search item, serial, customer, engineer" style="flex:1;min-width:0"></div>
+    <div id="tv-other" hidden></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="tv-csv" style="flex:1">Download team stock (Excel)</button></div>
+    <div id="tv-eng" style="overflow-x:auto"><table><thead><tr><th>Engineer</th><th class="n">Working</th><th class="n">Over 30d</th><th class="n">Faulty</th><th class="n">8+d</th><th class="n">Oldest</th></tr></thead><tbody id="team-b"></tbody></table></div>
   </section>
   <div id="mine" hidden style="display:grid;gap:14px">
     <section class="card">
@@ -102,7 +107,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
       <div class="list" id="det"></div>
     </section>
   </div>
-  <div class="foot">My Boot Stock v1.16 · Developed by Gerald Pakree<br>Working-boot maint stock (BI) may stay 30 days. Faulty stock should go back: 0-2 days fine, 3-7 days due, 8+ days late.</div>
+  <div class="foot">My Boot Stock v1.17 · Developed by Gerald Pakree<br>Working-boot maint stock (BI) may stay 30 days. Faulty stock should go back: 0-2 days fine, 3-7 days due, 8+ days late.</div>
 </main>
 <script>
 /* Minimal offline .xlsx reader: first worksheet -> array of rows (arrays of cell values).
@@ -179,7 +184,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
 </script>
 <script>
 const RES_DEFAULT = [["ARSMAH", "Arshad Mahomed", "148156", "TARSMAH", "FARSMAH"], ["ARVRAJ", "Arvin Rajcoomar", "149032", "TARVRAJ", "FARVRAJ"], ["BENFYN", "Bevan C Fynn", "152072", "TBENFYN", "FBENFYN"], ["BRAHIR", "Branden Harilal", "148249", "TBRAHIR", "FBRAHIR"], ["CALJON", "Caleb Jonah", "150263", "TCALJON", "FCALJON"], ["CLIMTH", "Clifford Bonga Mthiyane", "148224", "TCLIMTH", "FCLIMTH"], ["DALSTA", "Dale Eric Stadler", "148711", "TDALSTA", "FDALSTA"], ["DAMMUN", "Damien Munien", "154458", "TDAMMUN", "FDAMMUN"], ["DEVBUG", "Deven Bugwandeen", "148351", "TDEVBUG", "FDEVBUG"], ["DHINAI", "Dhilend Raj Naidu", "152921", "TDHINAI", "FDHINAI"], ["EUGCHE", "Eugene Chetty", "148204", "TEUGCHE", "FEUGCHE"], ["GERPAK", "Gerald Pakree", "148154", "TGERPAK", "FGERPAK"], ["GOPRAJ", "Gopaul Erald Rajendran", "148980", "TGOPRAJ", "FGOPRAJ"], ["JAHKHA", "Jahmeel Khan", "150978", "TJAHKHA", "FJAHKHA"], ["JERPAK", "Jeremy Christopher Pakree", "148748", "TJERPAK", "FJERPAK"], ["KEESTA", "Keegan Stapelfeldt", "148346", "TKEESTA", "FKEESTA"], ["KYLDAV", "Kylan David", "998025", "TKYLDAV", "FKYLDAV"], ["MAHYUS", "Mahomed Faheem Yusuf", "148362", "TMAHYUS", "FMAHYUS"], ["MAHPER", "Mahomed S Peroo", "152017", "TMAHPER", "FMAHPER"], ["MITSOO", "Mithesh Soomaroo", "153985", "TMITSOO", "FMITSOO"], ["MLUNZI", "Mlungisi Nzimande", "995154", "TMLUNZI", "FMLUNZI"], ["SAIKHA", "Mohammed Saif Khan", "153708", "TSAIKHA", "FSAIKHA"], ["MOHEBR", "Mohammed Z Ebrahim", "149013", "TMOHEBR", "FMOHEBR"], ["NADKHA", "Nadeem Khan", "151408", "TNADKHA", "FNADKHA"], ["NAEMAN", "Naeson Manikkam", "148350", "TNAEMAN", "FNAEMAN"], ["NELGOV", "Nelanthran Govinden", "148729", "TNELGOV", "FNELGOV"], ["NISNAI", "Nishay Naidoo", "998026", "TNISNAI", "FNISNAI"], ["NIVMAH", "Nivendra Maharaj", "148771", "TNIVMAH", "FNIVMAH"], ["PHENGW", "Phelelani Ndumiso Ngwane", "148388", "TPHENGW", "FPHENGW"], ["RAJNAI", "Raj Naidoo", "145998", "TRAJNAI", "FRAJNAI"], ["RIVMUR", "Rivasen B Muruvan", "148997", "TRIVMUR", "FRIVMUR"], ["RONHAR", "Ronesh Harilall", "148275", "TRONHAR", "FRONHAR"], ["SHAEBR", "Shaahid Ebrahim", "150189", "TSHAEBR", "FSHAEBR"], ["SIPNGE", "Siphesihle Ngeleka", "154054", "TSIPNGE", "FSIPNGE"], ["SIYKHU", "Siyabonga Khumalo", "154032", "TSIYKHU", "FSIYKHU"], ["SUGMAR", "Sugandren Mari", "148209", "TSUGMAR", "FSUGMAR"], ["SULISA", "Suleyman Isaacs", "998148", "TSULISA", "FSULISA"], ["UWACAS", "Uwais Syed Cassim", "155138", "TUWACAS", "FUWACAS"], ["UZAMAH", "Uzair Mahomed", "148813", "TUZAMAH", "FUZAMAH"], ["VENPIL", "Venay Pillay", "148142", "TVENPIL", "FVENPIL"], ["VERRAG", "Veron Raghoo", "148228", "TVERRAG", "FVERRAG"], ["VINJAC", "Vincent Jaku", "148352", "TVINJAC", "FVINJAC"], ["WASKHA", "Waseem Khan", "151827", "TWASKHA", "FWASKHA"], ["ZIABOB", "Zia Bobat", "154377", "TZIABOB", "FZIABOB"], ["ZUBKHA", "Zubair Khan", "149008", "TZUBKHA", "FZUBKHA"]];
-const VER = "1.16", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "1.17", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const WORK_MAX = 30;                      // working (maint) stock: older than this is overdue
 const FBANDS = [[0, 2, "0-2 days", ""], [3, 7, "3-7 days", "warn"], [8, 1e9, "8+ days", "bad"]];
 const WBANDS = [[0, 7, "0-7 days", ""], [8, 14, "8-14 days", ""], [15, 30, "15-30 days", "warn"], [31, 60, "31-60 days", "bad"], [61, 1e9, "60+ days", "bad"]];
@@ -259,7 +264,7 @@ function render() {
   $("team").hidden = !(staff() && !ENG && L);
   $("mine").hidden = !(L && ENG);
   if (!L) return;
-  if (staff() && !ENG) renderTeam(L); else renderMine(L);
+  if (staff() && !ENG) { renderTeam(L); renderTeamView(L); } else renderMine(L);
 }
 function engineersOn(L) {
   const set = new Set(); (L ? L.rows : []).forEach(x => { const l = String(x[8] || "").toUpperCase(); if (/^[TF]/.test(l) && Number(x[9]) > 0) set.add(l.slice(1)); });
@@ -271,6 +276,54 @@ function renderTeam(L) {
   const red = n => n ? `<span class="red">${n}</span>` : "0";
   $("team-b").innerHTML = rows.map(({c, s}) => `<tr class="click" data-eng="${esc(c)}"><td>${esc(nameOf(c).split(" ").filter((w, i, a) => i === 0 || i === a.length - 1).join(" "))}</td><td class="n">${Q(s.w)}</td><td class="n">${red(Q(s.overdue))}</td><td class="n">${Q(s.f)}</td><td class="n">${red(Q(s.late))}</td><td class="n">${Math.max(s.oldestW, s.oldestF)}d</td></tr>`).join("")
     || '<tr><td colspan="6" class="empty">No boot stock on this ledger.</td></tr>';
+}
+/* v1.17: more team views for Admin, group leaders and stores: by item, by age band, faulty by customer, oldest items, and a
+   download of every boot line (opens in Excel for pivots). All from the ledger on the phone, so it works offline. */
+let TV = "eng", TOPEN = "";
+function teamItems(L) { return engineersOn(L).flatMap(c => stockOf(c, L).map(i => Object.assign({eng: c}, i))); }
+const shortName = c => nameOf(c).split(" ").filter((w, i, a) => i === 0 || i === a.length - 1).join(" ");
+const dchip = i => `<span class="age" style="${i.overdue || i.late ? "color:var(--poor);font-weight:700" : i.due || (i.band && i.band[3] === "warn") ? "color:var(--warn);font-weight:700" : ""}">${i.days == null ? "?" : i.days + "d"}</span>`;
+function teamOther(L) {
+  const q = $("tq").value.trim().toLowerCase(), all = teamItems(L).filter(i => !q || q.split(/\s+/).every(w => [i.desc, i.item, i.serial, i.tag, i.doc, i.so, i.ship, i.eng, nameOf(i.eng)].join(" ").toLowerCase().includes(w)));
+  const red = n => n ? `<span class="red">${n}</span>` : "0", line = i => `<div class="small" style="display:flex;gap:8px;justify-content:space-between;padding:3px 0;border-top:1px dashed var(--line)">
+      <span>${esc(shortName(i.eng))} · ${esc(i.item)}${i.serial ? " · S/N " + esc(i.serial) : ""}${i.qty > 1 ? " · qty " + i.qty : ""} · ${esc(i.doc)}${i.ship && i.kind === "faulty" ? " · " + esc(i.ship) : ""}</span>${dchip(i)}</div>`;
+  const groups = (key, filt) => { const m = new Map(); all.filter(filt || (() => true)).forEach(i => { const k = key(i) || "(none)"; (m.get(k) || m.set(k, []).get(k)).push(i); }); return [...m.entries()]; };
+  if (TV === "item") {
+    const g = groups(i => i.item).map(([k, a]) => ({k, a, d: a[0].desc, w: Q(a.filter(i => i.kind === "working")), f: Q(a.filter(i => i.kind === "faulty")), od: Q(a.filter(i => i.overdue || i.late)), engs: new Set(a.map(i => i.eng)).size, old: Math.max(...a.map(i => i.days || 0))}))
+      .sort((x, y) => y.od - x.od || y.old - x.old);
+    return `<div style="overflow-x:auto"><table><thead><tr><th>Item</th><th class="n">Working</th><th class="n">Faulty</th><th class="n">Overdue</th><th class="n">Eng.</th><th class="n">Oldest</th></tr></thead><tbody>` +
+      g.map(x => `<tr class="click" data-top="${esc(x.k)}"><td><b>${esc(x.d || x.k)}</b><br><span class="small mono">${esc(x.k)}</span></td><td class="n">${x.w}</td><td class="n">${x.f}</td><td class="n">${red(x.od)}</td><td class="n">${x.engs}</td><td class="n">${x.old}d</td></tr>` +
+        (TOPEN === x.k ? `<tr><td colspan="6">${x.a.sort((a, b) => (b.days || 0) - (a.days || 0)).map(line).join("")}</td></tr>` : "")).join("") + `</tbody></table></div>` || '<div class="empty">Nothing found.</div>';
+  }
+  if (TV === "age") {
+    const rows = engineersOn(L).map(c => ({c, a: all.filter(i => i.eng === c)})).filter(r => r.a.length);
+    const cnt = (a, kind, b) => Q(a.filter(i => i.kind === kind && i.band === b)), cell = (n, b) => n ? (b[3] === "bad" ? `<span class="red">${n}</span>` : b[3] === "warn" ? `<b style="color:var(--warn)">${n}</b>` : n) : "·";
+    return `<div class="small" style="margin-bottom:6px">Working stock (BI) and faulty stock by days in the boot. Red is overdue.</div><div style="overflow-x:auto"><table><thead><tr><th>Engineer</th>${WBANDS.map(b => `<th class="n">W ${b[2].replace(" days", "")}</th>`).join("")}${FBANDS.map(b => `<th class="n">F ${b[2].replace(" days", "")}</th>`).join("")}</tr></thead><tbody>` +
+      rows.map(r => `<tr class="click" data-eng="${esc(r.c)}"><td>${esc(shortName(r.c))}</td>${WBANDS.map(b => `<td class="n">${cell(cnt(r.a, "working", b), b)}</td>`).join("")}${FBANDS.map(b => `<td class="n">${cell(cnt(r.a, "faulty", b), b)}</td>`).join("")}</tr>`).join("") +
+      `<tr><td><b>Total</b></td>${WBANDS.map(b => `<td class="n"><b>${cnt(all, "working", b)}</b></td>`).join("")}${FBANDS.map(b => `<td class="n"><b>${cnt(all, "faulty", b)}</b></td>`).join("")}</tr></tbody></table></div>`;
+  }
+  if (TV === "cust") {
+    const g = groups(i => i.ship, i => i.kind === "faulty").map(([k, a]) => ({k, a, n: Q(a), late: Q(a.filter(i => i.late)), engs: new Set(a.map(i => i.eng)).size, old: Math.max(...a.map(i => i.days || 0))})).sort((x, y) => y.late - x.late || y.old - x.old);
+    return `<div class="small" style="margin-bottom:6px">Faulty stock still in boots, by the customer it came from (handy for RTC units).</div><div style="overflow-x:auto"><table><thead><tr><th>Customer</th><th class="n">Faulty</th><th class="n">8+d</th><th class="n">Eng.</th><th class="n">Oldest</th></tr></thead><tbody>` +
+      g.map(x => `<tr class="click" data-top="${esc(x.k)}"><td>${esc(x.k)}</td><td class="n">${x.n}</td><td class="n">${red(x.late)}</td><td class="n">${x.engs}</td><td class="n">${x.old}d</td></tr>` +
+        (TOPEN === x.k ? `<tr><td colspan="5">${x.a.sort((a, b) => (b.days || 0) - (a.days || 0)).map(line).join("")}</td></tr>` : "")).join("") + `</tbody></table></div>` || '<div class="empty">No faulty stock in boots.</div>';
+  }
+  const top = all.filter(i => i.kind !== "projects").sort((a, b) => (b.days || 0) - (a.days || 0)).slice(0, 100);
+  return `<div class="small" style="margin-bottom:6px">The ${top.length} oldest items in the team's boots (working and faulty).</div>` + top.map(i => `<div class="it ${i.overdue || i.late ? "bad" : i.due ? "warn" : ""}"><div class="h"><span class="d">${esc(i.desc || i.item)}</span>${dchip(i)}</div>
+    <div class="m">${esc(nameOf(i.eng))} · ${i.kind === "faulty" ? "Faulty boot" : "Working boot"} · ${esc(i.item)}${i.serial ? " · S/N " + esc(i.serial) : ""} · ${esc(i.doc)}</div>${i.ship && i.kind === "faulty" ? `<div class="small">${esc(i.ship)}</div>` : ""}</div>`).join("") || '<div class="empty">Nothing found.</div>';
+}
+function renderTeamView(L) {
+  document.querySelectorAll("#tv [data-tv]").forEach(b => b.setAttribute("aria-pressed", b.dataset.tv === TV));
+  $("tv-eng").hidden = TV !== "eng"; $("tv-other").hidden = TV === "eng"; $("tv-tools").hidden = TV === "eng" || TV === "age";
+  $("tv-hint").textContent = TV === "eng" || TV === "age" ? "tap a name" : TV === "old" ? "" : "tap a row";
+  if (TV !== "eng") $("tv-other").innerHTML = teamOther(L);
+}
+function teamCsv() {
+  const L = ledger(); if (!L) return; const c = v => { v = String(v == null ? "" : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [["Engineer", "Code", "Boot", "Days", "Age band", "Overdue", "Posting date", "Document", "Item No.", "Description", "Serial No.", "Tag No.", "Qty", "SO", "Customer"]]
+    .concat(teamItems(L).map(i => [nameOf(i.eng), i.eng, i.kind === "faulty" ? "Faulty" : i.kind === "projects" ? "Project" : "Working", i.days, i.band ? i.band[2] : "", i.overdue || i.late ? "Yes" : "", i.date, i.doc, i.item, i.desc, i.serial, i.tag, i.qty, i.so, i.ship]));
+  const blob = new Blob(["﻿" + rows.map(r => r.map(c).join(",")).join("\r\n")], {type: "text/csv"}), a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `Team boot stock ${String(L.date || "").replace(/\//g, "-")}.csv`; document.body.append(a); a.click(); a.remove();
 }
 function bars(el, items, bands) {
   const max = Math.max(1, ...bands.map(b => Q(items.filter(i => i.band === b))));
@@ -358,6 +411,10 @@ window.addEventListener("popstate", () => { if (SKIPPOP) { SKIPPOP = false; retu
 $("eng").addEventListener("change", e => setEng(e.target.value));
 window.BCX_BACK = {can: () => !!SESS && staff() && !!ENG, go: () => setEng("")};   // v1.2: Back from an engineer goes to the team
 $("team-b").addEventListener("click", e => { const tr = e.target.closest("[data-eng]"); if (tr) setEng(tr.dataset.eng); });
+$("tv").addEventListener("click", e => { const b = e.target.closest("[data-tv]"); if (!b) return; TV = b.dataset.tv; TOPEN = ""; renderTeamView(ledger()); });
+$("tv-other").addEventListener("click", e => { const en = e.target.closest("[data-eng]"); if (en) return setEng(en.dataset.eng); const t = e.target.closest("[data-top]"); if (!t) return; TOPEN = TOPEN === t.dataset.top ? "" : t.dataset.top; renderTeamView(ledger()); });
+$("tq").addEventListener("input", () => { TOPEN = ""; renderTeamView(ledger()); });
+$("tv-csv").onclick = teamCsv;
 $("det-view").addEventListener("click", e => { const v = e.target.dataset.v; if (!v) return; VIEW = v; document.querySelectorAll("#det-view button").forEach(x => x.setAttribute("aria-pressed", x.dataset.v === v)); renderDetails(); });
 $("q").addEventListener("input", renderDetails);
 window.addEventListener("pageshow", render); window.addEventListener("storage", render);
@@ -386,7 +443,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.16: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.17: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
