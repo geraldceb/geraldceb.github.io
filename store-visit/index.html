@@ -146,7 +146,7 @@ footer.bar #share { min-height: 48px; flex: none; }
 
 <!-- v1.12: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.19 · Developed by Gerald Pakree</small></div></div>
+  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.20 · Developed by Gerald Pakree</small></div></div>
   <div class="status" aria-live="polite">
     <span class="pill" id="pill-checks">Checks 0/6</span>
     <span class="pill" id="pill-photos">0 photos</span>
@@ -956,7 +956,7 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.19: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.20: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -974,6 +974,79 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
     navigator.serviceWorker.getRegistration().then(r => r && r.update()).then(() => setTimeout(ask, 6000)).catch(() => {}); };
   document.addEventListener("visibilitychange", check); window.addEventListener("online", check); setInterval(check, 30 * 60e3);
 })();</script>
+<!-- bcx-return v1: when the phone closes the app while the camera is open (Android does this when it runs short of memory),
+     the app reopens at the top and the photo is lost. Remember where the person was when they tapped Camera / Gallery; if the
+     page then starts fresh instead of getting the photo back, take them back to that item and say so. Costs nothing otherwise. -->
+<script>
+(function () {
+  var K = "bcx-return", P = location.pathname;
+  function get() { try { return JSON.parse(localStorage.getItem(K) || "null"); } catch (e) { return null; } }
+  function put(v) { try { v ? localStorage.setItem(K, JSON.stringify(v)) : localStorage.removeItem(K); } catch (e) {} }
+  function sel(el) { // the nearest thing on the page we can find again after a reload
+    for (var n = el; n && n !== document.body; n = n.parentElement) {
+      if (n.dataset && n.dataset.key) return '[data-key="' + (window.CSS && CSS.escape ? CSS.escape(n.dataset.key) : n.dataset.key) + '"]';
+      if (n.id && n !== el && !/^(app|main|root)$/i.test(n.id)) return "#" + (window.CSS && CSS.escape ? CSS.escape(n.id) : n.id);
+    }
+    return "";
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.matches || !t.matches('input[type=file]')) return;
+    put({p: P, y: Math.round(scrollY), s: sel(t), t: Date.now()});
+  }, true);
+  // the photo came back normally: nothing to do
+  ["change", "cancel"].forEach(function (ev) { document.addEventListener(ev, function (e) { if (e.target && e.target.matches && e.target.matches('input[type=file]')) put(null); }, true); });
+  // back from the camera and the page is still alive (photo or not): it didn't restart
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) setTimeout(function () { var v = get(); if (v && v.p === P) put(null); }, 1500); });
+  var r = get(); if (!r || r.p !== P || Date.now() - r.t > 15 * 60e3) { if (r && r.p === P) put(null); return; }
+  put(null);
+  try { var c = JSON.parse(localStorage.getItem("bcx-camback") || "null") || {n: 0}; c.n = (Number(c.n) || 0) + 1; c.last = new Date().toISOString().slice(0, 16).replace("T", " "); c.app = P.split("/").filter(Boolean).pop() || "home";
+    localStorage.setItem("bcx-camback", JSON.stringify(c)); } catch (e) {}   // the home page sends this with the app versions (Admin sees it)
+  var tries = 0;
+  (function back() { // wait for the app to draw its list, then go to the item
+    var el = r.s && document.querySelector(r.s);
+    if (!el && ++tries < 20) return setTimeout(back, 250);
+    if (el) { el.scrollIntoView({block: "center"}); el.style.outline = "3px solid #E0A100"; el.style.outlineOffset = "2px"; setTimeout(function () { el.style.outline = ""; }, 6000); }
+    else if (r.y && document.documentElement.scrollHeight > r.y + 200) scrollTo(0, r.y);
+    var d = document.createElement("div");
+    d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:9998;background:#1D1A1A;color:#fff;border-radius:10px;padding:12px 14px;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)";
+    d.textContent = "Your phone closed the app while the camera was open, so that photo didn't come through. " + (el ? "You're back on the item - take the photo again." : "Find the item and take the photo again.");
+    d.onclick = function () { d.remove(); }; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 9000);
+  })();
+})();
+</script>
+<!-- bcx-ui v1 (shared by every BCX app): every button looks like a button (darker border, light fill, bold); Refresh is a
+     big button; the app's "Start again" lives at the top in the header (it still asks before clearing anything). -->
+<style>
+.btn:not(.primary):not(.good):not(.danger) { background: color-mix(in srgb, var(--ink) 6%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--ink) 42%, transparent); color: var(--ink); font-weight: 700; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent); }
+.btn:not(:disabled):active { transform: translateY(1px); }
+.btn.btn.refresh { min-height: 46px; padding: 10px 20px; font-size: 16px; white-space: nowrap; }
+header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent); background: var(--surface); white-space: nowrap; min-height: 34px; padding: 7px 10px; font-size: 13px; font-weight: 700; flex: none; }
+.bcx-moved { display: none !important; }
+</style>
+<script data-restart='#new-visit'>
+(function () {
+  var SEL = document.currentScript && document.currentScript.dataset.restart; if (!SEL) return;
+  var top = document.querySelector("header.top .wrap"); if (!top) return;
+  var hb = document.createElement("button"); hb.type = "button"; hb.className = "btn small restart"; hb.hidden = true;
+  var st = top.querySelector(".status"), end = top.lastElementChild;
+  if (st) { st.appendChild(hb); st.style.alignItems = "center"; }
+  else if (end && (end.classList.contains("bcx-home") || end.id === "sig")) { top.insertBefore(hb, end); hb.style.marginLeft = "auto"; end.style.marginLeft = "8px"; }
+  else { top.appendChild(hb); hb.style.marginLeft = "auto"; }
+  var src = null;
+  function sync() { // the header button stands in for the page's own Start again, when that one is on the screen
+    var s = document.querySelector(SEL);
+    if (s && s !== src) { src = s; s.classList.add("bcx-moved"); }
+    var on = !!(s && s.parentElement && s.parentElement.getClientRects().length && !s.disabled);
+    if (hb.hidden !== !on) hb.hidden = !on;
+    if (on && !hb.textContent) { hb.textContent = "\u21BA Start again"; hb.title = (s.textContent || "").trim(); }   // the same words in every app
+  }
+  hb.addEventListener("click", function () { if (src) src.click(); setTimeout(function () { sync();
+    var cf = document.getElementById("confirm"); if (cf && !cf.hidden) { cf.scrollIntoView({block: "center"}); var y = cf.querySelector("#confirm-yes"); if (y) y.focus({preventScroll: true}); } }, 30); });   // the "are you sure?" box is at the bottom of the page
+  var q = 0; new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"]});
+  sync();
+})();
+</script>
 <!-- bcx-lock v1 (shared by every BCX app): after 30 min without use the app locks; only the PIN is typed to carry on.
      The PIN is checked on this phone (same salted hash the custody handovers use), so it works with no signal and nothing
      waiting to send is touched. 5 wrong PINs log the phone out. The stores big screen (?screen=1), group leaders and stores never lock. -->
