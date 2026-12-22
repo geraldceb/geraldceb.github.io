@@ -146,7 +146,7 @@ footer.bar #share { min-height: 48px; flex: none; }
 
 <!-- v1.12: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.20 · Developed by Gerald Pakree</small></div></div>
+  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.21 · Developed by Gerald Pakree</small></div></div>
   <div class="status" aria-live="polite">
     <span class="pill" id="pill-checks">Checks 0/6</span>
     <span class="pill" id="pill-photos">0 photos</span>
@@ -310,27 +310,27 @@ const SV = (() => {
   const pagesFor = n => 1 + Math.max(1, Math.ceil(n / PER_PAGE));
 
   async function build(PDFLib, templateBytes, v, photos, onProgress) {
-    const {PDFDocument, StandardFonts, rgb} = PDFLib;
+    // v1.21: the answers go in as form fields (text boxes and tick boxes), so the PDF can still be edited in Adobe, Edge or Chrome
+    const {PDFDocument, StandardFonts, rgb, TextAlignment} = PDFLib;
     const tpl = await PDFDocument.load(templateBytes);
     const out = await PDFDocument.create();
     const [coverBg, firstBg, nextBg] = await out.embedPages([tpl.getPage(0), tpl.getPage(1), tpl.getPage(2)]);
     const font = await out.embedFont(StandardFonts.Helvetica);
     const bold = await out.embedFont(StandardFonts.HelveticaBold);
-    const ink = rgb(0, 0, 0), total = pagesFor(photos.length);
+    const ink = rgb(0, 0, 0), total = pagesFor(photos.length), form = out.getForm(); let nf = 0;
 
-    const text = (page, rect, str, max, center) => {
-      const t = clean(str); if (!t) return;
-      const [x0, y0, x1, y1] = rect, w = x1 - x0 - 6, h = y1 - y0;
-      let size = max; while (size > 5 && font.widthOfTextAtSize(t, size) > w) size -= 0.25;
-      const tw = font.widthOfTextAtSize(t, size);
-      page.drawText(t, {x: center ? x0 + (x1 - x0 - tw) / 2 : x0 + 3, y: y0 + (h - size * 0.7) / 2, size, font, color: ink});
+    const text = (page, rect, str, max, center, name) => { // an editable text box over the template's cell (empty ones too, so they can be filled in later)
+      const t = clean(str), [x0, y0, x1, y1] = rect, w = x1 - x0 - 6;
+      let size = max; while (t && size > 5 && font.widthOfTextAtSize(t, size) > w) size -= 0.25;
+      const f = form.createTextField(name || "f" + (++nf)); f.setText(t); if (center) f.setAlignment(TextAlignment.Center);
+      f.addToPage(page, {x: x0 + 1, y: y0 + 0.5, width: x1 - x0 - 2, height: y1 - y0 - 1, font, textColor: ink, borderWidth: 0, borderColor: undefined, backgroundColor: undefined});   // see-through: the form's lines show
+      f.setFontSize(size);
     };
-    const box = (page, r, on) => {
+    const box = (page, r, on, name) => { // a real tick box
       const [x0, y0, x1, y1] = r, W = x1 - x0, H = y1 - y0;
-      page.drawRectangle({x: x0 + 0.5, y: y0 + 0.5, width: W - 1, height: H - 1, borderColor: ink, borderWidth: 1});
-      if (!on) return;
-      const cx = x0 + W / 2, cy = y0 + H / 2;
-      page.drawSvgPath(`M ${-4.5} ${-0.2} L ${-1.3} ${3.5} L ${4.8} ${-4.2}`, {x: cx, y: cy, borderColor: ink, borderWidth: 1.6, borderLineCap: 1});
+      const c = form.createCheckBox(name || "c" + (++nf));
+      c.addToPage(page, {x: x0 + 0.5, y: y0 + 0.5, width: W - 1, height: H - 1, borderColor: ink, borderWidth: 1, textColor: ink, backgroundColor: rgb(1, 1, 1)});
+      if (on) c.check();
     };
     const footer = (page, n) => { // "Page n of N" like the template's, numbers in bold, right edge where the original ends
       page.drawRectangle({x: 536, y: 27, width: 68, height: 19, color: rgb(1, 1, 1)});
@@ -347,14 +347,14 @@ const SV = (() => {
 
     const cover = out.addPage([612, 792]);
     cover.drawPage(coverBg);
-    for (const k of Object.keys(HEAD)) text(cover, HEAD[k], v[k], 10);
+    for (const k of Object.keys(HEAD)) text(cover, HEAD[k], v[k], 10, false, k);
     CONCERNS.forEach(c => {
       const st = (v.concerns || {})[c.key] || {};
-      box(cover, c.good, st.state === "good"); box(cover, c.poor, st.state === "poor");
-      text(cover, c.comment, st.comment || "", 9, true);
+      box(cover, c.good, st.state === "good", c.key + " good"); box(cover, c.poor, st.state === "poor", c.key + " poor");
+      text(cover, c.comment, st.comment || "", 9, true, c.key + " comment");
     });
     const lines = wrapLines(v.general, s => font.widthOfTextAtSize(s, GENERAL_SIZE));
-    GENERAL.forEach((r, i) => text(cover, r, lines[i] || "", GENERAL_SIZE));
+    GENERAL.forEach((r, i) => text(cover, r, lines[i] || "", GENERAL_SIZE, false, "General comments " + (i + 1)));
     footer(cover, 1);
 
     const nPages = Math.max(1, Math.ceil(photos.length / PER_PAGE));
@@ -364,11 +364,12 @@ const SV = (() => {
       for (let j = 0; j < PER_PAGE; j++) {
         const ph = photos[p * PER_PAGE + j]; if (!ph) continue;
         await image(page, L.photo[j], ph.bytes);
-        text(page, L.caption[j], ph.caption || "", 8);
+        text(page, L.caption[j], ph.caption || "", 8, false, "Photo " + (p * PER_PAGE + j + 1) + " caption");
       }
       footer(page, p + 2);
       if (onProgress) onProgress(p + 1, nPages);
     }
+    form.updateFieldAppearances(font);
     out.setTitle(`Store Visit - ${clean(v.store)} ${clean(v.date)}`);
     return {bytes: await out.save(), pages: total, overflow: Math.max(0, lines.length - GENERAL_ROWS)};
   }
@@ -956,7 +957,7 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.20: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.21: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
