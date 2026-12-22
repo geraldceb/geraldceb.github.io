@@ -1,5 +1,5 @@
 // Offline support for Fuel Card Request. The version changes whenever the app changes.
-const CACHE = "fuel-card-v1-0-20261221";
+const CACHE = "fuel-card-v1-1-20261221";
 const EXCLUDE = []; // other apps in sub-folders of this site keep their own offline copy
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 const BASE = new URL("./", self.registration.scope).pathname;
