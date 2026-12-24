@@ -177,7 +177,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.30</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.31</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -209,7 +209,8 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
     </div>
   </section>
   <section class="card">
-    <h2>Open trails <span class="aside"><button class="btn small" id="t-multi">Select several</button> <button class="btn refresh" id="t-refresh">⟳ Refresh</button></span></h2>
+    <h2>Open trails</h2>
+    <div class="row" style="display:flex;gap:8px;flex-wrap:nowrap"><button class="btn refresh" id="t-refresh" style="flex:1">⟳ Refresh</button><button class="btn" id="t-multi" style="flex:1;min-height:46px">Select several</button></div>   <!-- v4.31: own row, so nothing squeezes on a phone -->
     <p class="hint" id="t-multi-hint" hidden>Tick the trails going to the same person. They must all be with the same person now.</p>
     <input type="search" id="t-search" placeholder="Search: ref, engineer, serial, item, BI, date" autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;font:400 16px/1.2 var(--body);padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);color:var(--ink)">
     <div class="row" id="t-filter"><label class="small"><input type="checkbox" id="t-done"> Include completed</label><span class="small" id="t-count" style="margin-left:auto"></span></div>
@@ -13615,7 +13616,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.30";
+const APP_VERSION = "4.31";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -15570,7 +15571,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.30: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.31: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
