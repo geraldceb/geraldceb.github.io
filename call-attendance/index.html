@@ -96,7 +96,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 .f.ro { background: var(--sunk); color: var(--ink); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; cursor: default; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Call Attendance</b><p class="small" style="margin:0" id="gate-t">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Call Attendance</b><small>v0.9 · Backup for when FMX is down · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Call Attendance</b><small>v0.10 · Backup for when FMX is down · Developed by Gerald Pakree</small></div></div></header>
 <main class="wrap" id="app" hidden>
   <div id="v-list" style="display:grid;gap:14px">
     <section class="card"><h2>Calls on this phone</h2><div id="jobs"></div></section>
@@ -112,7 +112,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <div><button class="btn small" id="back">‹ All calls</button></div>
     <div id="job" style="display:grid;gap:14px"></div>
   </div>
-  <div class="foot">Call Attendance v0.9 · Developed by Gerald Pakree</div>
+  <div class="foot">Call Attendance v0.10 · Developed by Gerald Pakree</div>
 </main>
 <script type="text/plain" id="lib-pdflib">/* pdf-lib 1.17.1 (MIT), built in so tags can be made without signal */
 !function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
@@ -293,7 +293,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
          call-attendance/?so=SO… (from the dashboard) opens that call, or starts it from the Dispatch Board. 
    v0.7: checks for a new version when the app comes back to the front. */
 "use strict";
-const VER = "0.9";
+const VER = "0.10";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = {get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
@@ -803,7 +803,7 @@ function b64bytes(b) { const s = atob(b), u = new Uint8Array(s.length); for (let
 window.addEventListener("DOMContentLoaded", () => { wire(); start(); });
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
-<script>/* v0.9: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v0.10: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -892,6 +892,32 @@ header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent);
     var cf = document.getElementById("confirm"); if (cf && !cf.hidden) { cf.scrollIntoView({block: "center"}); var y = cf.querySelector("#confirm-yes"); if (y) y.focus({preventScroll: true}); } }, 30); });   // the "are you sure?" box is at the bottom of the page
   var q = 0; new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"]});
   sync();
+})();
+</script>
+<!-- bcx-pc v1 (shared by every BCX app): "PC view" for the Admin, stores and group leaders on a computer: the page uses the
+     full width instead of a phone-width column. Engineers never get it: the button and the wide layout only exist when the
+     logged-in person is Admin, stores or a group leader AND they switched it on (remembered on that computer). -->
+<style>
+html.bcx-pc .wrap { max-width: 1240px !important; }
+header .btn.btn.btn.pcv { min-height: 34px; padding: 7px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; flex: none; }
+</style>
+<script>
+(function () {
+  var s = null; try { s = JSON.parse(localStorage.getItem("ct-session") || "null"); } catch (e) {}
+  var u = s && s.user, staff = !!(u && (u.role === "ADMIN" || u.role === "STORES" || u.gl));
+  var on = function () { try { return localStorage.getItem("bcx-pc") === "1"; } catch (e) { return false; } };
+  document.documentElement.classList.toggle("bcx-pc", staff && on());
+  if (!staff) return;                                   // engineers: nothing at all
+  var top = document.querySelector("header.top .wrap"); if (!top) return;
+  var b = document.createElement("button"); b.type = "button"; b.className = "btn small pcv";
+  var label = function () { b.textContent = on() ? "\uD83D\uDCF1 Phone view" : "\uD83D\uDDA5 PC view"; b.title = on() ? "Back to the phone-width layout" : "Use the full width of this screen"; };
+  b.hidden = !on() && window.innerWidth < 900;          // no point on a phone
+  window.addEventListener("resize", function () { b.hidden = !on() && window.innerWidth < 900; });
+  b.onclick = function () { try { localStorage.setItem("bcx-pc", on() ? "0" : "1"); } catch (e) {} document.documentElement.classList.toggle("bcx-pc", on()); label(); };
+  label();
+  var end = top.lastElementChild;
+  if (end && (end.classList.contains("bcx-home") || end.id === "sig")) top.insertBefore(b, end); else top.appendChild(b);
+  if (!top.querySelector(".restart")) b.style.marginLeft = "auto"; else b.style.marginLeft = "8px";
 })();
 </script>
 <!-- bcx-forgot v1 (shared by every BCX app): "Forgot my PIN" - the script emails the person their PIN (to the email on the

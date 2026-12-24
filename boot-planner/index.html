@@ -1,0 +1,703 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>Boot Stock Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@500&display=swap" media="print" onload="this.media='all'">
+<style>
+/* Boot Stock Planner (v1.0, Admin): from a year of Nav Item Ledger Entries (BI, BR, SMS) it works out the recommended
+   boot stock per engineer (from the parts used on his calls) and checks replenishment: for every part used (SMS),
+   was a replacement issued (BI) and was the faulty returned (BR)? Recons are left out. The history stays on this device. */
+:root { --bg:#F3F1EF; --surface:#FFFFFF; --sunk:#ECE8E5; --ink:#1D1A1A; --muted:#6E6662; --line:#DED8D3; --accent:#D2231B;
+  --good:#1F7A4D; --good-soft:#E1F1E8; --poor:#B4261D; --poor-soft:#F8E2DF; --warn:#8A5A00; --warn-soft:#F7ECD4; --info:#2D5B8A; --info-soft:#E2ECF6;
+  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow","Segoe UI",Roboto,Arial,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace; }
+@media (prefers-color-scheme: dark) { :root { --bg:#151314; --surface:#1F1C1D; --sunk:#2A2627; --ink:#F2EEEC; --muted:#A79F9B; --line:#3A3436; --accent:#F0453B;
+  --good:#5BC98F; --good-soft:#17352A; --poor:#FF7B70; --poor-soft:#3D1D1B; --warn:#E8B45A; --warn-soft:#3A2E15; --info:#8DB8E8; --info-soft:#1B2A3A; color-scheme: dark } }
+* { box-sizing: border-box; } [hidden] { display: none !important; }
+html { padding-top: env(safe-area-inset-top,0px); padding-bottom: env(safe-area-inset-bottom,0px); }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.45 var(--body); }
+.wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; align-items: center; gap: 10px; padding-block: 10px; }
+.logo { height: 28px; width: auto; background: #fff; border-radius: 4px; padding: 2px 3px; }
+.mark { display: grid; gap: 3px; } .mark b { font: 700 20px/1 var(--display); } .mark small { font: 500 11px/1 var(--body); color: var(--muted); }
+main { padding-block: 16px 40px; display: grid; gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+h2 { margin: 0; font: 700 19px/1.15 var(--display); display: flex; gap: 8px; align-items: baseline; } h2 .aside { margin-left: auto; font: 500 13px/1 var(--body); color: var(--muted); }
+.btn { font: 600 15px/1 var(--body); min-height: 42px; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.btn.small { min-height: 34px; padding: 7px 10px; font-size: 13px; } .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+select, input[type=search] { font: 400 16px/1.2 var(--body); padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); color: var(--ink); width: 100%; }
+.small { font-size: 13px; color: var(--muted); }
+.rmr { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; } .rmr .who { flex: 1; min-width: 0; } .rmr.done { border-color: var(--good); background: var(--good-soft); }
+.note { background: var(--info-soft); color: var(--info); border-radius: 8px; padding: 9px 11px; }
+#rm select, #rm input[type=date] { font: 400 15px/1.2 var(--body); padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); color: var(--ink); width: 100%; }
+.msg { font-size: 14px; } .msg.ok { color: var(--good); } .msg.err { color: var(--poor); } .msg.warn { color: var(--warn); }
+.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: grid; gap: 2px; background: var(--surface); }
+.tile .n { font: 700 30px/1 var(--display); } .tile .l { font-size: 13px; color: var(--muted); } .tile .s { font-size: 12.5px; }
+.tile.bad { border-color: var(--poor); background: var(--poor-soft); } .tile.bad .n { color: var(--poor); }
+.tile.ok .n { color: var(--good); } .tile.warn { border-color: var(--warn); background: var(--warn-soft); } .tile.warn .n { color: var(--warn); }
+.bars { display: grid; gap: 7px; }
+.bar { display: grid; grid-template-columns: 74px 1fr 34px; gap: 8px; align-items: center; font-size: 13.5px; }
+.bar .t { display: block; height: 16px; background: var(--sunk); border-radius: 4px; overflow: hidden; } .bar .f { display: block; height: 100%; border-radius: 4px; background: var(--good); }
+.bar .f.warn { background: #D9A23A; } .bar .f.bad { background: var(--poor); } .bar .c { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+.seg button { font: 600 14px/1 var(--body); padding: 9px 11px; border: 0; background: var(--surface); color: var(--ink); border-right: 1px solid var(--line); cursor: pointer; }
+.seg button:last-child { border-right: 0; } .seg button[aria-pressed=true] { background: var(--ink); color: var(--surface); }
+.list { display: grid; gap: 8px; }
+.it { border: 1px solid var(--line); border-left: 4px solid var(--good); border-radius: 8px; padding: 10px 12px; display: grid; gap: 3px; }
+.it.bad { border-left-color: var(--poor); } .it.warn { border-left-color: #D9A23A; } .it.info { border-left-color: var(--info); }
+.it .h { display: flex; gap: 8px; align-items: baseline; } .it .d { font-weight: 600; } .it .age { margin-left: auto; font: 700 15px/1 var(--display); white-space: nowrap; }
+.it.bad .age { color: var(--poor); } .it.warn .age { color: var(--warn); }
+.it .m { font: 500 12.5px/1.4 var(--mono); color: var(--muted); }
+.chip { font: 600 11px/1 var(--body); text-transform: uppercase; letter-spacing: .04em; padding: 4px 6px; border-radius: 5px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.chip.bad { background: var(--poor-soft); color: var(--poor); } .chip.info { background: var(--info-soft); color: var(--info); }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; } th, td { text-align: left; padding: 7px 4px; border-bottom: 1px solid var(--line); }
+th { font: 600 12px/1.2 var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .03em; } th.n, td.n { text-align: center; font-variant-numeric: tabular-nums; }   /* v1.15: numbers centred under their headings */
+tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
+.empty { color: var(--muted); font-size: 14px; padding: 8px 0; }
+#gate { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: grid; place-items: center; padding: 20px; }
+#gate .box { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 12px; text-align: center; }
+.bcx-home { display: inline-grid; place-items: center; width: 38px; height: 38px; color: var(--accent); text-decoration: none; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); flex: none; }
+.bcx-home svg { width: 20px; height: 20px; }
+.foot { text-align: center; font-size: 12px; color: var(--muted); }
+.homeled { background: rgba(46, 125, 79, .13); border-left: 4px solid #2E7D4F; border-radius: 8px; padding: 8px 10px; }
+.homeled .hm { color: #2E7D4F; font-weight: 700; }
+.ledage { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #E3F1E8; color: #1F6B43; white-space: nowrap; } .ledage.old { background: #FFF0D2; color: #8A5A00; } .ledage.vold { background: #FBE1DE; color: #B3261E; }
+
+.drop { display: grid; gap: 4px; place-items: center; text-align: center; padding: 18px; border: 2px dashed color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 12px; cursor: pointer; background: var(--sunk); }
+.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
+.pill { display: inline-flex; gap: 5px; align-items: baseline; padding: 5px 10px; border-radius: 999px; background: var(--sunk); font-size: 13px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.tiles .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 2px; background: var(--surface); }
+.tiles .tile b { font: 700 22px/1.1 var(--display); } .tiles .tile span { font-size: 12.5px; color: var(--muted); }
+.tiles .tile.ok b { color: var(--good); } .tiles .tile.bad b { color: var(--poor); } .tiles .tile.warn b { color: var(--warn); }
+.tw { overflow-x: auto; } .tw table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.tw th { text-align: left; font-size: 12px; color: var(--muted); border-bottom: 2px solid var(--line); padding: 6px; white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
+.tw td { border-bottom: 1px solid var(--line); padding: 6px; vertical-align: top; } .tw .n { text-align: right; white-space: nowrap; }
+.mono { font-family: "IBM Plex Mono", Consolas, monospace; font-size: 12.5px; }
+.chip { display: inline-block; font: 700 11.5px/1 var(--body); padding: 4px 7px; border-radius: 5px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.chip.ok { background: var(--good-soft); color: var(--good); } .chip.bad { background: var(--poor-soft); color: var(--poor); } .chip.warn { background: var(--warn-soft); color: var(--warn); }
+.note { background: var(--info-soft); color: var(--info); border-radius: 8px; padding: 9px 11px; }
+.chk { display: flex; gap: 8px; align-items: center; } .chk input { width: 18px; height: 18px; }
+tr.pick { cursor: pointer; } tr.pick:hover td { background: var(--sunk); }
+#main select, #main input[type=search] { font: 400 15px/1.2 var(--body); padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--sunk); color: var(--ink); }
+details summary { cursor: pointer; }
+.wrap { max-width: 1100px; }   /* a PC tool: use the width */
+main > *, .card, .tw, #t-rec, #t-rep, #rep-team { min-width: 0; }
+</style></head><body>
+<div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Boot Stock Planner</b><p class="small" style="margin:0" id="gate-t">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Boot Stock Planner</b><small>v1.0 · Developed by Gerald Pakree</small></div></div></header>
+<main class="wrap" id="app" hidden>
+  <section class="card">
+    <h2>History from Nav <span class="aside" id="d-range"></span></h2>
+    <div class="small">Load the Item Ledger Entries exports for Boot Issues (BI), Boot Returns (BR) and the faulty stock movements (SMS), up to a year. Any order, several files at once; loading a newer export adds to what is here. It stays on this device.</div>
+    <label class="drop" id="drop"><input type="file" id="files" accept=".xlsx" multiple hidden><b>Choose or drop the exports here</b><span class="small">BI, BR and SMS exports (.xlsx)</span></label>
+    <div class="msg" id="d-msg"></div>
+    <div class="row" id="d-stats"></div>
+    <div class="row"><button class="btn small" id="d-clear" hidden>Clear the history</button></div>
+  </section>
+
+  <section class="card" id="main" hidden>
+    <div class="row" style="align-items:end">
+      <label class="small" style="display:grid;gap:4px;flex:1;min-width:220px"><b>Engineer</b><select id="eng"></select></label>
+      <div class="seg" id="tabs"><button data-tab="rec" aria-pressed="true">Recommended stock</button><button data-tab="rep" aria-pressed="false">Replenishment</button></div>
+    </div>
+
+    <div id="t-rec">
+      <div class="row small" style="align-items:end">
+        <label style="display:grid;gap:4px">Stock to cover<select id="o-cover"><option value="7">7 days</option><option value="14" selected>14 days</option><option value="21">21 days</option><option value="30">30 days</option></select></label>
+        <label style="display:grid;gap:4px">Sure it's enough<select id="o-conf"><option value="0.8">8 times in 10</option><option value="0.9" selected>9 times in 10</option><option value="0.95">19 times in 20</option></select></label>
+        <label style="display:grid;gap:4px">Keep it if used at least<select id="o-min"><option value="1">once</option><option value="2" selected>2 times</option><option value="3">3 times</option><option value="4">4 times</option><option value="6">6 times</option></select></label>
+        <label class="chk"><input type="checkbox" id="o-chg"> Only items to change</label>
+      </div>
+      <div class="note small" id="rec-note"></div>
+      <div class="row"><input type="search" id="rec-q" placeholder="Search item or description" style="flex:1"><button class="btn" id="rec-csv">Download (Excel)</button></div>
+      <div class="tw"><table id="rec-t"></table></div>
+    </div>
+
+    <div id="t-rep" hidden>
+      <div class="tiles" id="rep-tiles"></div>
+      <div class="note small">For every SMS (he used a part on a call) the planner looks for the <b>replacement</b>: a BI on the same call to him (or the same item within 14 days), and the <b>faulty return</b>: a BR of the same serial from his faulty boot. Recons are left out. SMS lines from the last 2 days are "too new to judge".</div>
+      <div id="rep-team"></div>
+      <div class="row"><div class="seg" id="rep-f"><button data-f="" aria-pressed="true">All</button><button data-f="bad" aria-pressed="false">Problems</button><button data-f="norep" aria-pressed="false">No replacement</button><button data-f="noret" aria-pressed="false">Faulty not returned</button><button data-f="done" aria-pressed="false">Done</button></div>
+        <input type="search" id="rep-q" placeholder="Search call, item, serial, customer" style="flex:1;min-width:180px"><button class="btn" id="rep-csv">Download (Excel)</button></div>
+      <div class="tw"><table id="rep-t"></table></div>
+      <details id="nosms"><summary><b>Booked on a call, but no faulty logged</b> <span class="small" id="nosms-n"></span></summary><div class="small" style="margin:6px 0">A BI booked to him on a call with no SMS on that call. A BI is not proof of use: new installs, cables and parts not needed are normal here; a swapped unit means the faulty was never booked in.</div><div class="tw"><table id="nosms-t"></table></div></details>
+    </div>
+  </section>
+</main>
+
+<script>
+/* Minimal offline .xlsx reader: first worksheet -> array of rows (arrays of cell values).
+   Uses the browser's DecompressionStream for zip entries; dates stay as Excel serial numbers. */
+const XLSX_MINI = (() => {
+  const dec = new TextDecoder();
+  async function unzip(buf) {
+    const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    let e = u8.length - 22;
+    while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("not-zip");
+    const n = dv.getUint16(e + 10, true); let p = dv.getUint32(e + 16, true);
+    const files = {};
+    for (let i = 0; i < n; i++) {
+      if (dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lho = dv.getUint32(p + 42, true);
+      files[dec.decode(u8.subarray(p + 46, p + 46 + nl))] = {method, csize, lho};
+      p += 46 + nl + xl + cl;
+    }
+    async function text(name) {
+      const f = files[name]; if (!f) return null;
+      const start = f.lho + 30 + dv.getUint16(f.lho + 26, true) + dv.getUint16(f.lho + 28, true);
+      const data = u8.subarray(start, start + f.csize);
+      if (f.method === 0) return dec.decode(data);
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return await new Response(stream).text();
+    }
+    return {files, text};
+  }
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const all = (node, tag) => Array.from(node.getElementsByTagNameNS("*", tag));
+  function colIndex(ref) { let n = 0; for (const ch of ref.replace(/\d+/g, "")) n = n * 26 + (ch.charCodeAt(0) - 64); return n - 1; }
+
+  async function read(file) {
+    const z = await unzip(await file.arrayBuffer());
+    const wb = xml(await z.text("xl/workbook.xml"));
+    const first = all(wb, "sheet")[0];
+    const rid = first.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || first.getAttribute("r:id");
+    let path = "xl/worksheets/sheet1.xml";
+    const relsTxt = await z.text("xl/_rels/workbook.xml.rels");
+    if (relsTxt) {
+      const rel = all(xml(relsTxt), "Relationship").find(r => r.getAttribute("Id") === rid);
+      if (rel) { const t = rel.getAttribute("Target"); path = t.startsWith("/") ? t.slice(1) : "xl/" + t.replace(/^\.\//, ""); }
+    }
+    const sst = [];
+    const ssTxt = await z.text("xl/sharedStrings.xml");
+    if (ssTxt) all(xml(ssTxt), "si").forEach(si => sst.push(all(si, "t").map(t => t.textContent).join("")));
+    const sheet = xml(await z.text(path));
+    const rows = [];
+    all(sheet, "row").forEach(r => {
+      const row = [];
+      all(r, "c").forEach((c, k) => {
+        const ref = c.getAttribute("r"), idx = ref ? colIndex(ref) : k, t = c.getAttribute("t");
+        const v = all(c, "v")[0];
+        let val = null;
+        if (t === "s") val = v ? sst[+v.textContent] : "";
+        else if (t === "inlineStr") val = all(c, "t").map(x => x.textContent).join("");
+        else if (t === "str" || t === "e") val = v ? v.textContent : "";
+        else if (t === "b") val = v ? v.textContent === "1" : null;
+        else val = v ? (v.textContent === "" ? "" : Number(v.textContent)) : null;
+        row[idx] = val;
+      });
+      rows.push(row);
+    });
+    return rows;
+  }
+  const serialToDate = n => new Date(Math.round((n - 25569) * 86400000));
+  return {read, serialToDate};
+})();
+if (typeof module !== "undefined") module.exports = XLSX_MINI;
+
+
+</script>
+<script>
+/* Boot Stock Planner engine (v1.0) - works on the Nav Item Ledger Entries exports:
+   BI (Boot Issue, into the engineer's T boot), SMS (the faulty part taken out at a customer on a service order, into
+   the engineer's F boot) and BR (Boot Return, from a T or F boot back to stores).
+   - Usage = SMS (the actual use). BI only means booked to someone, BR is a return (faulty from F, or unused from T).
+     The SMS carries the faulty model's item number, which often isn't the stocked spare (faulty TC58PDA is replaced
+     by spare PDA0016/8), so each faulty model is linked to the spare most often issued on the same calls.
+   - Replenishment, per SMS: was a replacement issued (a BI on the same service order to the same engineer) and was the
+     faulty returned (a BR of the same serial from his F boot)?
+   - Recons (a bulk BR and BI of the same boot on one day) are left out: they are not usage or returns. */
+const BSP = (() => {
+  const DAY = 864e5;
+  const pre = d => /^SMS/i.test(d) ? "SMS" : /^BI/i.test(d) ? "BI" : /^BR/i.test(d) ? "BR" : "";
+  const day = t => new Date(t).toISOString().slice(0, 10);
+
+  // rows: {t (ms, transaction time or posting date), d (yyyy-mm-dd), doc, so, item, desc, ser, tag, loc, rem, ship, from, to}
+  function prepare(rows) {
+    const out = {BI: [], SMS: [], BR: []}, seen = new Set();
+    for (const r of rows) {
+      const k = pre(r.doc); if (!k) continue;
+      const id = [r.doc, r.item, r.ser, r.loc, r.t].join("|"); if (seen.has(id)) continue; seen.add(id);   // the same file loaded twice
+      const src = k === "BR" ? (r.from || r.loc) : r.loc;
+      const x = Object.assign({}, r, {k, eng: String(src || "").slice(1).toUpperCase(), box: String(src || "").charAt(0).toUpperCase()});
+      if (!x.eng) continue;
+      out[k].push(x);
+    }
+    for (const k in out) out[k].sort((a, b) => a.t - b.t);
+    // recon days: the same boot with a bulk BR and a bulk BI on one day
+    const cnt = (list, f) => { const m = new Map(); list.forEach(x => { if (!f(x)) return; const key = x.eng + "|" + x.d; m.set(key, (m.get(key) || 0) + 1); }); return m; };
+    const br = cnt(out.BR, x => x.box === "T"), bi = cnt(out.BI, x => !x.so);
+    const recon = new Set([...br.keys()].filter(k => br.get(k) >= 8 && (bi.get(k) || 0) >= 5));
+    out.BR.forEach(x => { x.recon = x.box === "T" && recon.has(x.eng + "|" + x.d); });
+    out.BI.forEach(x => { x.recon = !x.so && recon.has(x.eng + "|" + x.d); });
+    const ts = rows.map(r => r.t).filter(Boolean);
+    out.from = ts.length ? day(Math.min(...ts)) : ""; out.to = ts.length ? day(Math.max(...ts)) : "";
+    out.days = ts.length ? Math.max(1, Math.round((Math.max(...ts) - Math.min(...ts)) / DAY) + 1) : 1;
+    out.reconDays = recon;
+    return out;
+  }
+
+  // ---------- replenishment: every SMS, matched to its replacement BI and its faulty BR ----------
+  function replenishment(P, opt) {
+    opt = Object.assign({pendingDays: 2, itemWindow: 14, returnWindow: 45}, opt || {});
+    const end = new Date(P.to + "T23:59:59").getTime();
+    const usedBI = new Set(), usedBR = new Set();
+    const biBySO = new Map(); P.BI.forEach(b => { if (!b.so) return; const k = b.eng + "|" + b.so; (biBySO.get(k) || biBySO.set(k, []).get(k)).push(b); });
+    const brF = P.BR.filter(b => b.box === "F");
+    const ev = P.SMS.map(s => {
+      // the replacement: a BI on the same call to the same engineer (before or after the SMS), else the same item within the window
+      let rep = (biBySO.get(s.eng + "|" + s.so) || []).filter(b => !usedBI.has(b))[0], how = rep ? "call" : "";
+      if (!rep) { rep = P.BI.find(b => !usedBI.has(b) && !b.recon && b.eng === s.eng && b.item === s.item && b.t >= s.t - DAY && b.t <= s.t + opt.itemWindow * DAY); if (rep) how = "item"; }
+      if (rep) usedBI.add(rep);
+      // the faulty return: a BR from his F boot of the same serial, else the same item (no serial) within the window
+      let ret = s.ser ? brF.find(b => !usedBR.has(b) && b.eng === s.eng && b.ser === s.ser && b.t >= s.t - DAY) : null;
+      if (!ret && !s.ser) ret = brF.find(b => !usedBR.has(b) && b.eng === s.eng && b.item === s.item && !b.ser && b.t >= s.t - DAY && b.t <= s.t + opt.returnWindow * DAY);
+      if (ret) usedBR.add(ret);
+      const age = (end - s.t) / DAY, pending = age < opt.pendingDays;
+      const status = rep && ret ? "done" : pending ? "pending" : !rep && !ret ? "neither" : !rep ? "norep" : "noret";
+      return {s, rep, how, ret, repDays: rep ? Math.round((rep.t - s.t) / DAY * 10) / 10 : null, retDays: ret ? Math.round((ret.t - s.t) / DAY * 10) / 10 : null, age: Math.floor(age), status};
+    });
+    // parts issued for a call with no faulty logged (new installs, cables... or an SMS that was never done)
+    const smsSO = new Set(P.SMS.map(s => s.eng + "|" + s.so));
+    const noSms = P.BI.filter(b => b.so && !smsSO.has(b.eng + "|" + b.so));
+    return {events: ev, noSms};
+  }
+  const STATUS = {done: "Done", pending: "Too new to judge", norep: "No replacement issued", noret: "Faulty not returned", neither: "Neither"};
+
+  // ---------- recommended boot stock ----------
+  // usage = SMS lines, counted in the spare that replaces that faulty model (learnt from the BIs on the same calls)
+  function spareMap(P) {
+    const bi = new Map(); P.BI.forEach(b => { if (!b.so) return; const k = b.eng + "|" + b.so; (bi.get(k) || bi.set(k, []).get(k)).push(b); });
+    const pairs = new Map(), desc = new Map();
+    P.BI.forEach(b => { if (!desc.has(b.item)) desc.set(b.item, b.desc); });
+    P.SMS.forEach(s => { (bi.get(s.eng + "|" + s.so) || []).forEach(b => { const m = pairs.get(s.item) || pairs.set(s.item, new Map()).get(s.item); m.set(b.item, (m.get(b.item) || 0) + 1); }); });
+    const map = new Map();
+    pairs.forEach((m, faulty) => {
+      const best = [...m.entries()].sort((a, b) => b[1] - a[1] || (b[0] === faulty) - (a[0] === faulty))[0];
+      const stocked = desc.has(faulty);   // the faulty number is itself a spare we stock: only re-link it when the pairing is seen twice or more
+      map.set(faulty, best[0] === faulty || (m.has(faulty) && m.get(faulty) === best[1]) || (stocked && best[1] < 2) ? faulty : best[0]);
+    });
+    return {map, desc};
+  }
+  function usage(P) {
+    const {map, desc} = P._spares || (P._spares = spareMap(P));
+    return P.SMS.map(s => { const sp = map.get(s.item) || s.item; return Object.assign({}, s, {item: sp, desc: desc.get(sp) || s.desc, faulty: s.item, mapped: sp !== s.item}); });
+  }
+  // the smallest stock that covers the cover period with the chosen confidence (Poisson demand)
+  function stockFor(rate, coverDays, conf) {
+    const lam = rate * coverDays; if (lam <= 0) return 0;
+    let q = 0, p = Math.exp(-lam), cdf = p;
+    while (cdf < conf && q < 50) { q++; p *= lam / q; cdf += p; }
+    return q;
+  }
+  function recommend(P, eng, opt) {
+    opt = Object.assign({coverDays: 14, conf: 0.9, minUses: 2, boot: null}, opt || {});
+    const months = P.days / 30.4, items = new Map();
+    for (const b of usage(P)) {
+      if (eng && b.eng !== eng) continue;
+      const it = items.get(b.item) || items.set(b.item, {item: b.item, desc: b.desc, uses: 0, engs: new Set(), last: 0, byMonth: {}, from: null}).get(b.item);
+      it.uses += 1; it.engs.add(b.eng); it.last = Math.max(it.last, b.t); it.desc = it.desc || b.desc;
+      if (b.mapped) { it.from = it.from || new Map(); it.from.set(b.faulty, (it.from.get(b.faulty) || 0) + 1); }
+      const m = b.d.slice(0, 7); it.byMonth[m] = (it.byMonth[m] || 0) + 1;
+    }
+    const boot = opt.boot || new Map();   // item -> qty in his boot now
+    for (const [item, q] of boot) if (!items.has(item)) items.set(item, {item, desc: (opt.descs && opt.descs.get(item)) || "", uses: 0, engs: new Set(), last: 0, byMonth: {}});
+    const n = eng ? 1 : Math.max(1, new Set(P.BI.map(b => b.eng)).size);
+    return [...items.values()].map(it => {
+      const perEng = it.uses / (eng ? 1 : Math.max(1, it.engs.size));
+      let rec = it.uses >= opt.minUses ? stockFor(perEng / P.days, opt.coverDays, opt.conf) : 0;
+      if (it.uses >= opt.minUses && rec < 1) rec = 1;
+      const have = boot.get(it.item) || 0;
+      const from = it.from ? [...it.from.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]).join(", ") : "";
+      return Object.assign(it, {from,perMonth: Math.round(it.uses / months * 10) / 10, rec, have, diff: rec - have, engs: it.engs.size, team: eng ? null : rec * it.engs.size});
+    }).sort((a, b) => b.uses - a.uses || b.have - a.have || a.item.localeCompare(b.item));
+  }
+  return {prepare, replenishment, recommend, usage, stockFor, STATUS};
+})();
+if (typeof module !== "undefined") module.exports = BSP;
+
+const VER = "1.0";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } } };
+const ddmm = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || ""); };
+const title = s => String(s || "").toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+function valid(s) { if (!s || !s.token || !s.user) return false; try { return Number(atob(s.token.replace(/-/g, "+").replace(/_/g, "/")).split("|")[1]) > Date.now(); } catch (e) { return false; } }
+let SESS = null, ROWS = [], P = null, REP = null, TAB = "rec", FIL = "";
+const nameOf = code => { const u = ((SESS && SESS.users) || []).find(x => x.code === code); return u ? u.name : code; };
+
+/* ---------- the history: kept on this device (IndexedDB; a year of exports is too big for localStorage) ---------- */
+const db = () => new Promise((res, rej) => { const r = indexedDB.open("bsp", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function dbGet(k) { const d = await db(); return new Promise(res => { const q = d.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); }
+async function dbPut(k, v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+const K = ["t", "d", "doc", "so", "item", "desc", "ser", "tag", "loc", "rem", "ship", "from", "to"];
+const pack = r => K.map(k => r[k]), unpack = a => Object.fromEntries(K.map((k, i) => [k, a[i]]));
+const keyOf = r => [r.doc, r.item, r.ser, r.loc, r.t].join("|");
+
+async function readExport(file) {
+  const rows = await XLSX_MINI.read(file); if (!rows.length) return {kind: "", rows: []};
+  const h = rows[0].map(x => String(x || "").trim()), col = n => h.indexOf(n);
+  const c = {pd: col("Posting Date"), doc: col("Document No."), so: col("Service Order No."), item: col("Item No."), desc: col("Description"), ser: col("Serial No."), tag: col("Tag No."),
+    loc: col("Location Code"), rem: col("Remaining Quantity"), ship: col("Ship-To Name"), from: col("Transfer-from"), to: col("Transfer-to"), tt: col("Transaction Date/Time")};
+  if (c.doc < 0 || c.item < 0 || c.loc < 0 || c.pd < 0) throw new Error(file.name + " isn't an Item Ledger Entries export (it needs Posting Date, Document No., Item No. and Location Code).");
+  const ms = v => typeof v === "number" ? Math.round((v - 25569) * 864e5) : (/^\d{4}-\d{2}-\d{2}/.test(String(v)) ? Date.parse(String(v).slice(0, 19) + "Z") : (m => m ? Date.UTC(+m[3], m[2] - 1, +m[1]) : NaN)(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(String(v))));
+  const s = (r, i) => i < 0 || r[i] == null ? "" : String(r[i]).trim(), kinds = {};
+  const out = rows.slice(1).filter(r => r && r[c.doc]).map(r => {
+    const pd = ms(r[c.pd]), tt = c.tt >= 0 ? ms(r[c.tt]) : NaN, t = isNaN(tt) ? pd : tt;
+    const doc = s(r, c.doc), k = /^SMS/i.test(doc) ? "SMS" : /^BI/i.test(doc) ? "BI" : /^BR/i.test(doc) ? "BR" : ""; if (!k || isNaN(t)) return null; kinds[k] = (kinds[k] || 0) + 1;
+    return {t, d: new Date(isNaN(pd) ? t : pd).toISOString().slice(0, 10), doc, so: s(r, c.so), item: s(r, c.item), desc: s(r, c.desc), ser: s(r, c.ser), tag: s(r, c.tag), loc: s(r, c.loc).toUpperCase(),
+      rem: Number(r[c.rem]) || 0, ship: s(r, c.ship), from: s(r, c.from).toUpperCase(), to: s(r, c.to).toUpperCase()};
+  }).filter(Boolean);
+  return {kinds, rows: out};
+}
+async function addFiles(list) {
+  const files = [...list].filter(f => /\.xlsx$/i.test(f.name)); if (!files.length) return msg("d-msg", "Choose the .xlsx exports from Nav.", "err");
+  msg("d-msg", `Reading ${files.length} file${files.length === 1 ? "" : "s"}...`);
+  const have = new Map(ROWS.map(r => [keyOf(r), r])), said = [];
+  try {
+    for (const f of files) {
+      const x = await readExport(f); let added = 0;
+      x.rows.forEach(r => { const k = keyOf(r); if (!have.has(k)) added++; have.set(k, r); });   // a newer export updates what's left in the boot
+      said.push(`${f.name.replace(/\.xlsx$/i, "")}: ${Object.entries(x.kinds).map(([k, n]) => n + " " + k).join(", ") || "no BI, BR or SMS lines"}${added ? `, ${added} new` : ""}`);
+    }
+    ROWS = [...have.values()];
+    await dbPut("rows", ROWS.map(pack)); await dbPut("at", Date.now());
+    msg("d-msg", "Loaded. " + said.join(" · "), "ok");
+  } catch (e) { msg("d-msg", e.message || "Couldn't read that file.", "err"); }
+  build();
+}
+$("files").addEventListener("change", e => { addFiles(e.target.files); e.target.value = ""; });
+const drop = $("drop");
+["dragover", "dragenter"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+$("d-clear").onclick = async () => { if (!confirm("Clear all the loaded history from this device?")) return; ROWS = []; await dbPut("rows", []); msg("d-msg", "Cleared."); build(); };
+function msg(id, t, k) { const m = $(id); m.className = "msg" + (k ? " " + k : ""); m.textContent = t || ""; }
+
+/* ---------- what's in his boot now: the latest Item Ledger on this device (same as My Boot Stock), else the BI lines still open ---------- */
+function bootNow(eng) {
+  const L = ls.get("brl-ledger"), m = new Map(), descs = new Map();
+  if (L && Array.isArray(L.rows) && L.rows.length) {
+    L.rows.forEach(r => { const loc = String(r[8] || "").toUpperCase(), q = Number(r[9]) || 0; if (q <= 0 || loc[0] !== "T" || (eng && loc.slice(1) !== eng)) return; m.set(r[4], (m.get(r[4]) || 0) + q); descs.set(r[4], r[5]); });
+    return {m, descs, src: `the Item Ledger of ${L.date || "?"}`};
+  }
+  (P ? P.BI : []).forEach(b => { if (b.rem > 0 && (!eng || b.eng === eng)) { m.set(b.item, (m.get(b.item) || 0) + b.rem); descs.set(b.item, b.desc); } });
+  return {m, descs, src: "the BI lines still open in the loaded history (load the latest Item Ledger in My Boot Stock for a full picture)"};
+}
+
+/* ---------- build ---------- */
+function build() {
+  P = ROWS.length ? BSP.prepare(ROWS) : null;
+  $("main").hidden = !P; $("d-clear").hidden = !ROWS.length;
+  $("d-range").textContent = P ? `${ddmm(P.from)} to ${ddmm(P.to)} (${P.days} days)` : "";
+  $("d-stats").innerHTML = P ? [["BI", "boot issues"], ["SMS", "faulty taken out (uses)"], ["BR", "boot returns"]].map(([k, t]) => `<span class="pill"><b>${P[k].length}</b> ${t}</span>`).join("")
+    + `<span class="pill"><b>${P.reconDays.size}</b> recon days left out</span>` : "";
+  if (!P) return;
+  REP = BSP.replenishment(P);
+  const engs = [...new Set([...P.SMS, ...P.BI].map(x => x.eng))].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), cur = $("eng").value;
+  $("eng").innerHTML = `<option value="">Whole team (${engs.length} engineers)</option>` + engs.map(e => `<option value="${esc(e)}">${esc(nameOf(e))} (${esc(e)})</option>`).join("");
+  if (engs.includes(cur)) $("eng").value = cur;
+  render();
+}
+function render() { $("t-rec").hidden = TAB !== "rec"; $("t-rep").hidden = TAB !== "rep"; if (!P) return; TAB === "rec" ? renderRec() : renderRep(); }
+$("eng").addEventListener("change", render);
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[data-tab]"); if (!b) return; TAB = b.dataset.tab; $("tabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+["o-cover", "o-conf", "o-min", "o-chg"].forEach(id => $(id).addEventListener("change", render));
+$("rec-q").addEventListener("input", render); $("rep-q").addEventListener("input", render);
+
+/* ---------- recommended stock ---------- */
+let RECROWS = [];
+function renderRec() {
+  const eng = $("eng").value, b = bootNow(eng), q = $("rec-q").value.trim().toLowerCase();
+  const rows = BSP.recommend(P, eng || null, {coverDays: +$("o-cover").value, conf: +$("o-conf").value, minUses: +$("o-min").value, boot: b.m, descs: b.descs});
+  RECROWS = rows;
+  const todo = r => r.diff > 0 ? `<span class="chip warn">Add ${r.diff}</span>` : r.diff < 0 ? (r.rec === 0 ? `<span class="chip bad">Take out ${-r.diff}</span><span class="small"> not used enough</span>` : `<span class="chip bad">Take out ${-r.diff}</span>`) : r.rec ? '<span class="chip ok">OK</span>' : "";
+  let list = rows.filter(r => !q || (r.item + " " + r.desc).toLowerCase().includes(q));
+  if ($("o-chg").checked) list = list.filter(r => r.diff !== 0);
+  const adds = rows.filter(r => r.diff > 0).reduce((n, r) => n + r.diff, 0), outs = rows.filter(r => r.diff < 0).reduce((n, r) => n - r.diff, 0), keep = rows.filter(r => r.rec > 0).length;
+  $("rec-note").innerHTML = `${eng ? `<b>${esc(nameOf(eng))}</b>` : "<b>The whole team</b>"}: ${keep} item${keep === 1 ? "" : "s"} worth keeping in the boot. Usage is what was actually used: the SMS lines over ${P.days} days, counted in the spare you stock (the faulty model is linked to the spare issued on the same calls).`
+    + ` The recommendation covers ${$("o-cover").value} days of his usage, enough ${$("o-conf").selectedOptions[0].text}.`
+    + (eng ? ` Compared with his boot now (from ${esc(b.src)}): <b>${adds}</b> to add, <b>${outs}</b> to take out.` : ` "Per engineer" is for one engineer who uses that item; the team total is for everyone who used it.`)
+    + (P.days < 90 ? ` <b>Only ${P.days} days loaded:</b> load a full year for steadier numbers.` : "");
+  const head = eng ? "<tr><th>Item</th><th>Description</th><th>Covers faulty</th><th class=n>Used</th><th class=n>Per month</th><th class=n>In boot</th><th class=n>Keep</th><th>To do</th></tr>"
+    : "<tr><th>Item</th><th>Description</th><th>Covers faulty</th><th class=n>Used</th><th class=n>Per month</th><th class=n>Engineers</th><th class=n>Keep each</th><th class=n>Team total</th><th class=n>In boots now</th></tr>";
+  $("rec-t").innerHTML = "<thead>" + head + "</thead><tbody>" + (list.slice(0, 400).map(r => eng
+    ? `<tr><td class=mono>${esc(r.item)}</td><td>${esc(r.desc)}</td><td class="mono small">${esc(r.from)}</td><td class=n>${r.uses}</td><td class=n>${r.perMonth}</td><td class=n>${r.have || ""}</td><td class=n><b>${r.rec || ""}</b></td><td>${todo(r)}</td></tr>`
+    : `<tr><td class=mono>${esc(r.item)}</td><td>${esc(r.desc)}</td><td class="mono small">${esc(r.from)}</td><td class=n>${r.uses}</td><td class=n>${r.perMonth}</td><td class=n>${r.engs}</td><td class=n><b>${r.rec || ""}</b></td><td class=n>${r.team || ""}</td><td class=n>${r.have || ""}</td></tr>`).join("")
+    || `<tr><td colspan=9 class=small>Nothing to show.</td></tr>`) + "</tbody>" + (list.length > 400 ? `<tfoot><tr><td colspan=9 class=small>Showing 400 of ${list.length}: search to narrow it down, or download the full list.</td></tr></tfoot>` : "");
+}
+$("rec-csv").onclick = () => {
+  const eng = $("eng").value;
+  csv(`Recommended boot stock - ${eng ? nameOf(eng) : "team"} - ${ddmm(P.to).replace(/\//g, "-")}.csv`, eng
+    ? [["Item No.", "Description", "Covers faulty", "Used (" + P.days + " days)", "Per month", "In boot now", "Keep in boot", "Add", "Take out"], ...RECROWS.map(r => [r.item, r.desc, r.from, r.uses, r.perMonth, r.have, r.rec, Math.max(0, r.diff), Math.max(0, -r.diff)])]
+    : [["Item No.", "Description", "Covers faulty", "Used (" + P.days + " days)", "Per month", "Engineers using it", "Keep each", "Team total", "In boots now"], ...RECROWS.map(r => [r.item, r.desc, r.from, r.uses, r.perMonth, r.engs, r.rec, r.team, r.have])]);
+};
+
+/* ---------- replenishment ---------- */
+const CH = {done: "ok", pending: "", norep: "bad", noret: "warn", neither: "bad"};
+const med = a => { a = a.filter(x => x != null).sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+const dd = n => n == null ? "" : n <= 0.5 && n >= -0.5 ? "same day" : n < 0 ? Math.round(-n) + " d before" : "+" + Math.round(n) + " d";
+let REPROWS = [];
+function renderRep() {
+  const eng = $("eng").value, q = $("rep-q").value.trim().toLowerCase(), ev = REP.events.filter(e => !eng || e.s.eng === eng);
+  const c = {}; ev.forEach(e => c[e.status] = (c[e.status] || 0) + 1);
+  const judged = ev.length - (c.pending || 0), pct = n => judged ? Math.round(n / judged * 100) + "%" : "-";
+  $("rep-tiles").innerHTML = [[ev.length, "parts used (SMS)", ""], [pct(c.done || 0), `done: replaced and faulty returned (${c.done || 0})`, "ok"], [c.norep || 0, "no replacement issued", "bad"], [c.noret || 0, "faulty not returned", "warn"], [c.neither || 0, "neither", "bad"],
+    [dd(med(ev.map(e => e.repDays))) || "-", "usual time to the replacement", ""], [dd(med(ev.map(e => e.retDays))) || "-", "usual time to return the faulty", ""]]
+    .map(([n, t, k]) => `<div class="tile ${k}"><b>${n}</b><span>${t}</span></div>`).join("");
+  // the team: one line per engineer, worst first
+  if (!eng) {
+    const per = new Map(); REP.events.forEach(e => { const p = per.get(e.s.eng) || per.set(e.s.eng, {n: 0, done: 0, norep: 0, noret: 0, neither: 0, pending: 0}).get(e.s.eng); p.n++; p[e.status]++; });
+    const rows = [...per.entries()].map(([k, p]) => Object.assign({eng: k, bad: p.norep + p.noret + p.neither, j: p.n - p.pending}, p)).sort((a, b) => b.bad - a.bad || b.n - a.n);
+    $("rep-team").innerHTML = `<div class="tw"><table><thead><tr><th>Engineer</th><th class=n>Used</th><th class=n>Done</th><th class=n>No replacement</th><th class=n>Faulty not returned</th><th class=n>Neither</th><th class=n>Too new</th></tr></thead><tbody>`
+      + rows.map(p => `<tr class="pick" data-eng="${esc(p.eng)}"><td><b>${esc(nameOf(p.eng))}</b> <span class="small">${esc(p.eng)}</span></td><td class=n>${p.n}</td><td class=n>${p.j ? Math.round(p.done / p.j * 100) + "%" : "-"}</td><td class=n${p.norep ? " style='color:var(--poor);font-weight:700'" : ""}>${p.norep || ""}</td><td class=n${p.noret ? " style='color:var(--warn);font-weight:700'" : ""}>${p.noret || ""}</td><td class=n${p.neither ? " style='color:var(--poor);font-weight:700'" : ""}>${p.neither || ""}</td><td class=n>${p.pending || ""}</td></tr>`).join("")
+      + "</tbody></table></div><div class='small'>Tap an engineer to see his calls.</div>";
+  } else $("rep-team").innerHTML = "";
+  let list = ev.filter(e => !FIL || (FIL === "bad" ? ["norep", "noret", "neither"].includes(e.status) : e.status === FIL || (FIL === "norep" && e.status === "neither") || (FIL === "noret" && e.status === "neither")));
+  if (q) list = list.filter(e => [e.s.so, e.s.item, e.s.desc, e.s.ser, e.s.ship, e.s.doc, e.rep && e.rep.doc, e.ret && e.ret.doc].join(" ").toLowerCase().includes(q));
+  list = list.slice().reverse(); REPROWS = list;
+  $("rep-t").innerHTML = `<thead><tr><th>Used</th>${eng ? "" : "<th>Engineer</th>"}<th>Call / customer</th><th>Faulty part</th><th>Replacement (BI)</th><th>Faulty returned (BR)</th><th>Status</th></tr></thead><tbody>`
+    + (list.slice(0, 400).map(e => `<tr><td class=mono>${ddmm(e.s.d)}</td>${eng ? "" : `<td>${esc(nameOf(e.s.eng))}</td>`}<td><span class=mono>${esc(e.s.so)}</span><div class=small>${esc(e.s.ship)}</div></td>`
+      + `<td><span class=mono>${esc(e.s.item)}</span> ${esc(e.s.desc)}<div class="small mono">${esc(e.s.ser)} · ${esc(e.s.doc)}</div></td>`
+      + `<td>${e.rep ? `<span class=mono>${esc(e.rep.doc)}</span> ${esc(e.rep.item)}<div class=small>${ddmm(e.rep.d)} · ${dd(e.repDays)}${e.how === "item" ? " · matched on the item" : ""}</div>` : '<span class="small">none found</span>'}</td>`
+      + `<td>${e.ret ? `<span class=mono>${esc(e.ret.doc)}</span><div class=small>${ddmm(e.ret.d)} · ${dd(e.retDays)}</div>` : `<span class="small">${e.status === "pending" ? "" : "not yet, " + e.age + " days"}</span>`}</td>`
+      + `<td><span class="chip ${CH[e.status]}">${BSP.STATUS[e.status]}</span></td></tr>`).join("") || `<tr><td colspan=7 class=small>Nothing to show.</td></tr>`) + "</tbody>"
+    + (list.length > 400 ? `<tfoot><tr><td colspan=7 class=small>Showing the latest 400 of ${list.length}: download for the full list.</td></tr></tfoot>` : "");
+  const ns = REP.noSms.filter(b => !eng || b.eng === eng);
+  $("nosms-n").textContent = `(${ns.length})`;
+  $("nosms-t").innerHTML = "<thead><tr><th>Issued</th>" + (eng ? "" : "<th>Engineer</th>") + "<th>Call / customer</th><th>Part</th><th>Document</th></tr></thead><tbody>"
+    + ns.slice().reverse().slice(0, 300).map(b => `<tr><td class=mono>${ddmm(b.d)}</td>${eng ? "" : `<td>${esc(nameOf(b.eng))}</td>`}<td><span class=mono>${esc(b.so)}</span><div class=small>${esc(b.ship)}</div></td><td><span class=mono>${esc(b.item)}</span> ${esc(b.desc)}</td><td class=mono>${esc(b.doc)}</td></tr>`).join("") + "</tbody>";
+}
+$("rep-team").addEventListener("click", e => { const r = e.target.closest("[data-eng]"); if (!r) return; $("eng").value = r.dataset.eng; render(); window.scrollTo({top: $("main").offsetTop - 70}); });
+$("rep-f").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; FIL = b.dataset.f; $("rep-f").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+$("rep-csv").onclick = () => {
+  const eng = $("eng").value;
+  csv(`Boot replenishment - ${eng ? nameOf(eng) : "team"} - ${ddmm(P.to).replace(/\//g, "-")}.csv`, [["Used (SMS date)", "Engineer", "Code", "Service order", "Customer", "Faulty item", "Description", "Serial", "SMS document",
+    "Replacement BI", "BI item", "BI date", "Days to replacement", "Matched on", "Faulty BR", "BR date", "Days to return", "Status"],
+    ...REPROWS.map(e => [ddmm(e.s.d), nameOf(e.s.eng), e.s.eng, e.s.so, e.s.ship, e.s.item, e.s.desc, e.s.ser, e.s.doc, e.rep ? e.rep.doc : "", e.rep ? e.rep.item : "", e.rep ? ddmm(e.rep.d) : "", e.repDays, e.how === "call" ? "same call" : e.how === "item" ? "same item" : "",
+      e.ret ? e.ret.doc : "", e.ret ? ddmm(e.ret.d) : "", e.retDays, BSP.STATUS[e.status]])]);
+};
+function csv(name, rows) {
+  const t = "\ufeff" + rows.map(r => r.map(v => { v = v == null ? "" : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\r\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], {type: "text/csv"})); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+}
+
+/* ---------- start (Admin only) ---------- */
+(async () => {
+  SESS = ls.get("ct-session");
+  if (!valid(SESS)) { $("gate").hidden = false; return; }
+  if (SESS.user.role !== "ADMIN") { $("gate-t").textContent = "The Boot Stock Planner is for the Admin only."; $("gate").hidden = false; return; }
+  $("app").hidden = false;
+  try { ROWS = ((await dbGet("rows")) || []).map(unpack); } catch (e) { ROWS = []; }
+  build();
+})();
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+
+</script>
+<script>
+/* Back button (all apps): one screen back inside the app; on the app's first screen, back to the BCX Field Apps page.
+   Each app can say what "back" means for it in window.BCX_BACK = {can(), go()}.
+   An app opened on its own (Store Visit for managers) only shows it when there's a screen to go back to. */
+(() => {
+  const ALWAYS = true;
+  let hub = ALWAYS; try { hub = hub || /[?&]hub=1\b/.test(location.search) || !!sessionStorage.getItem("bcx-hub"); } catch (e) {}
+  const w = document.querySelector("header.top .wrap"); if (!w) return;
+  const st = document.createElement("style");
+  st.textContent = `.bcx-back { display: inline-grid; place-items: center; width: 38px; height: 38px; padding: 0;
+    color: var(--accent, #D22432); background: var(--surface, #fff); border: 1px solid var(--line, #DED8D3); border-radius: 9px; flex: none; cursor: pointer; }
+    .bcx-back svg { width: 22px; height: 22px; } .bcx-back[hidden] { display: none; }`;
+  document.head.append(st);
+  const b = document.createElement("button"); b.type = "button"; b.className = "bcx-back"; b.setAttribute("aria-label", "Back one screen");
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'; b.title = "Back";
+  w.prepend(b);
+  const inner = () => { try { return !!(window.BCX_BACK && window.BCX_BACK.can()); } catch (e) { return false; } };
+  const upd = () => { b.hidden = !(inner() || hub); };
+  b.onclick = () => { if (inner()) window.BCX_BACK.go(); else location.href = "../"; setTimeout(upd, 60); };
+  ["click", "change", "popstate"].forEach(ev => window.addEventListener(ev, () => setTimeout(upd, 0), true));
+  setInterval(upd, 800); upd();
+})();
+</script>
+<script>/* v1.0: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+(function () { if (!("serviceWorker" in navigator)) return; let shown = false;
+  const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
+    d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
+    const b = "border:0;border-radius:8px;padding:9px 14px;font:600 14px/1 system-ui,sans-serif;cursor:pointer";
+    d.innerHTML = '<span>A new version is ready</span><span style="display:flex;gap:6px;flex:none"><button type="button" data-u="later" style="' + b + ';background:transparent;color:#ccc">Later</button><button type="button" data-u="go" style="' + b + ';background:#D7262C;color:#fff">Update</button></span>';
+    d.addEventListener("click", e => { const u = e.target.getAttribute && e.target.getAttribute("data-u"); if (u === "go") location.reload(); if (u === "later") d.remove(); });
+    document.body.appendChild(d); };
+  const since = Math.round(performance.timeOrigin || Date.now());   // when this page was opened
+  navigator.serviceWorker.addEventListener("message", e => { if (e.data && e.data.type === "bcx-updated" && !(e.data.at && e.data.at <= since)) bar(); });
+  const ask = () => { const c = navigator.serviceWorker.controller; if (c) c.postMessage({type: "bcx-ask", since}); };
+  setTimeout(ask, 4000); setTimeout(ask, 20000);
+  // also check for a new version when the app comes back to the front - Android often resumes it without reloading, so
+  // it never asked (at most every 10 minutes, only with signal; the browser compares one small file)
+  let last = Date.now(); const check = () => { if (document.hidden || !navigator.onLine || Date.now() - last < 10 * 60e3) return; last = Date.now();
+    navigator.serviceWorker.getRegistration().then(r => r && r.update()).then(() => setTimeout(ask, 6000)).catch(() => {}); };
+  document.addEventListener("visibilitychange", check); window.addEventListener("online", check); setInterval(check, 30 * 60e3);
+})();</script>
+<!-- bcx-ui v1 (shared by every BCX app): every button looks like a button (darker border, light fill, bold); Refresh is a
+     big button; the app's "Start again" lives at the top in the header (it still asks before clearing anything). -->
+<style>
+.btn:not(.primary):not(.good):not(.danger) { background: color-mix(in srgb, var(--ink) 6%, var(--surface)); border: 1.5px solid color-mix(in srgb, var(--ink) 42%, transparent); color: var(--ink); font-weight: 700; box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 16%, transparent); }
+.btn:not(:disabled):active { transform: translateY(1px); }
+.btn.btn.refresh { min-height: 46px; padding: 10px 20px; font-size: 16px; white-space: nowrap; }
+header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent); background: var(--surface); white-space: nowrap; min-height: 34px; padding: 7px 10px; font-size: 13px; font-weight: 700; flex: none; }
+.bcx-moved { display: none !important; }
+</style>
+<script>
+(function () {
+  var SEL = document.currentScript && document.currentScript.dataset.restart; if (!SEL) return;
+  var top = document.querySelector("header.top .wrap"); if (!top) return;
+  var hb = document.createElement("button"); hb.type = "button"; hb.className = "btn small restart"; hb.hidden = true;
+  var st = top.querySelector(".status"), end = top.lastElementChild;
+  if (st) { st.appendChild(hb); st.style.alignItems = "center"; }
+  else if (end && (end.classList.contains("bcx-home") || end.id === "sig")) { top.insertBefore(hb, end); hb.style.marginLeft = "auto"; end.style.marginLeft = "8px"; }
+  else { top.appendChild(hb); hb.style.marginLeft = "auto"; }
+  var src = null;
+  function sync() { // the header button stands in for the page's own Start again, when that one is on the screen
+    var s = document.querySelector(SEL);
+    if (s && s !== src) { src = s; s.classList.add("bcx-moved"); }
+    var on = !!(s && s.parentElement && s.parentElement.getClientRects().length && !s.disabled);
+    if (hb.hidden !== !on) hb.hidden = !on;
+    if (on && !hb.textContent) { hb.textContent = "\u21BA Start again"; hb.title = (s.textContent || "").trim(); }   // the same words in every app
+  }
+  hb.addEventListener("click", function () { if (src) src.click(); setTimeout(function () { sync();
+    var cf = document.getElementById("confirm"); if (cf && !cf.hidden) { cf.scrollIntoView({block: "center"}); var y = cf.querySelector("#confirm-yes"); if (y) y.focus({preventScroll: true}); } }, 30); });   // the "are you sure?" box is at the bottom of the page
+  var q = 0; new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"]});
+  sync();
+})();
+</script>
+<!-- bcx-pc v1 (shared by every BCX app): "PC view" for the Admin, stores and group leaders on a computer: the page uses the
+     full width instead of a phone-width column. Engineers never get it: the button and the wide layout only exist when the
+     logged-in person is Admin, stores or a group leader AND they switched it on (remembered on that computer). -->
+<style>
+html.bcx-pc .wrap { max-width: 1240px !important; }
+header .btn.btn.btn.pcv { min-height: 34px; padding: 7px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; flex: none; }
+</style>
+<script>
+(function () {
+  var s = null; try { s = JSON.parse(localStorage.getItem("ct-session") || "null"); } catch (e) {}
+  var u = s && s.user, staff = !!(u && (u.role === "ADMIN" || u.role === "STORES" || u.gl));
+  var on = function () { try { return localStorage.getItem("bcx-pc") === "1"; } catch (e) { return false; } };
+  document.documentElement.classList.toggle("bcx-pc", staff && on());
+  if (!staff) return;                                   // engineers: nothing at all
+  var top = document.querySelector("header.top .wrap"); if (!top) return;
+  var b = document.createElement("button"); b.type = "button"; b.className = "btn small pcv";
+  var label = function () { b.textContent = on() ? "\uD83D\uDCF1 Phone view" : "\uD83D\uDDA5 PC view"; b.title = on() ? "Back to the phone-width layout" : "Use the full width of this screen"; };
+  b.hidden = !on() && window.innerWidth < 900;          // no point on a phone
+  window.addEventListener("resize", function () { b.hidden = !on() && window.innerWidth < 900; });
+  b.onclick = function () { try { localStorage.setItem("bcx-pc", on() ? "0" : "1"); } catch (e) {} document.documentElement.classList.toggle("bcx-pc", on()); label(); };
+  label();
+  var end = top.lastElementChild;
+  if (end && (end.classList.contains("bcx-home") || end.id === "sig")) top.insertBefore(b, end); else top.appendChild(b);
+  if (!top.querySelector(".restart")) b.style.marginLeft = "auto"; else b.style.marginLeft = "8px";
+})();
+</script>
+<!-- bcx-forgot v1 (shared by every BCX app): "Forgot my PIN" - the script emails the person their PIN (to the email on the
+     Users tab, at most once every 15 minutes) and a pop-up says to check that email. Used on the login screens, the lock
+     screen and the Spares Custody PIN boxes. -->
+<script>
+window.bcxForgotPin = async function (code, btn) {
+  function pop(title, text, ok) {
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px;font-family:system-ui,Segoe UI,Arial,sans-serif";
+    d.innerHTML = '<div role="alertdialog" style="background:#fff;color:#111;border-radius:14px;padding:20px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center">'
+      + '<div style="font-size:34px;line-height:1">' + (ok ? "&#9993;" : "&#9888;") + '</div><div style="font-weight:700;font-size:18px;margin:8px 0 6px">' + title + '</div>'
+      + '<div style="font-size:15px;line-height:1.45;color:#333;margin-bottom:16px"></div>'
+      + '<button type="button" style="width:100%;padding:12px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#D22432;color:#fff">OK</button></div>';
+    d.querySelector("div div:nth-child(3)").textContent = text;
+    d.querySelector("button").onclick = function () { d.remove(); };
+    document.body.appendChild(d); d.querySelector("button").focus();
+  }
+  code = String(code || "").trim().toUpperCase();
+  if (!code) return pop("Who is it for?", "Type or choose the Nav code first, then tap Forgot my PIN.", false);
+  var api; try { api = JSON.parse(localStorage.getItem("ct-api") || "null"); } catch (e) {}
+  api = api || "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+  var t = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+  try {
+    var j = await (await fetch(api, {method: "POST", body: JSON.stringify({action: "pinRemind", code: code}), redirect: "follow"})).json();
+    if (!j.ok) throw new Error(j.error || "Couldn't send it.");
+    pop("Check your email", "The PIN for " + code + " has been emailed to " + j.to + ". Check the inbox, and the junk folder too.", true);
+  } catch (e) {
+    pop("Couldn't send the PIN", e instanceof TypeError ? "No signal. Try again when you have signal." : /Unknown action/i.test(e.message) ? "This isn't switched on yet. Ask your manager for your PIN." : String(e.message).replace(/^The server was busy \((.*)\)$/, "$1"), false);
+  } finally { if (btn) { btn.disabled = false; btn.textContent = t; } }
+};
+</script>
+<!-- bcx-lock v1 (shared by every BCX app): after 30 min without use the app locks; only the PIN is typed to carry on.
+     The PIN is checked on this phone (same salted hash the custody handovers use), so it works with no signal and nothing
+     waiting to send is touched. 5 wrong PINs log the phone out. The stores big screen (?screen=1), group leaders and stores never lock. -->
+<script>
+(() => {
+  if (/[?&]screen=1\b/.test(location.search)) return;
+  const IDLE = 30 * 60e3, K = "bcx-last-use", L = "bcx-locked", root = new URL(location.pathname.split("/").filter(Boolean).length ? "../" : "./", location.href).href;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // group leaders and stores work on their PCs: they never lock (engineers' phones do)
+  const sess = () => { const s = get("ct-session"); return s && s.token && s.user && !s.user.gl && s.user.role !== "STORES" ? s : null; };
+  let box = null, lastW = 0;
+  const touch = force => { const s = sess(); if (!s || box) return; const now = Date.now(); if (!force && now - lastW < 15e3) return; lastW = now; set(K, {t: now, tok: s.token}); };
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  async function pinOk(s, pin) {
+    const u = (s.users || []).find(x => x.code === s.user.code) || s.user;
+    if (!u.pv || !window.crypto || !crypto.subtle) return null;
+    const [salt, h] = u.pv.split("$");
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pin).trim()), "PBKDF2", false, ["deriveBits"]);
+    const bits = new Uint8Array(await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: b64(salt), iterations: s.pinIter || 10000}, key, 256));
+    return btoa(String.fromCharCode(...bits)) === h;
+  }
+  function out(s) { try { localStorage.setItem("bcx-last-code", JSON.stringify(s.user.code)); localStorage.removeItem("ct-session"); localStorage.removeItem(L); } catch (e) {} location.href = root; }
+  function lock(s) {
+    if (box) return; set(L, s.token);
+    const esc = t => String(t || "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+    box = document.createElement("div"); box.id = "bcx-lock";
+    box.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(9,20,34,.96);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif";
+    box.innerHTML = `<form style="background:#fff;color:#111;border-radius:16px;padding:22px 20px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.4)" autocomplete="off">
+      <div style="font-size:28px;line-height:1">&#128274;</div>
+      <div style="font-weight:700;font-size:18px;margin:8px 0 2px">Locked</div>
+      <div style="font-size:14px;color:#444;margin-bottom:14px">Not used for 30 minutes. <b>${esc(s.user.name)}</b> (${esc(s.user.code)}), enter your PIN to carry on. Nothing is lost.</div>
+      <input type="password" inputmode="numeric" name="bcx-lock-pin" autocomplete="off" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px;color:#111;background:#fff;letter-spacing:4px">
+      <div class="lm" style="min-height:20px;font-size:13px;color:#b91c1c;margin:8px 0"></div>
+      <button style="width:100%;padding:13px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#0b5cad;color:#fff">Unlock</button>
+      <button type="button" class="fg" style="width:100%;margin-top:10px;padding:11px;font-size:15px;font-weight:700;border:1.5px solid #555;border-radius:10px;background:#fff;color:#111">Forgot my PIN? Email it to me</button>
+      <button type="button" class="lo" style="width:100%;margin-top:10px;padding:10px;font-size:14px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#333">Not ${esc(s.user.name.split(" ")[0])}? Log out</button></form>`;
+    document.body.appendChild(box);
+    const f = box.querySelector("form"), inp = f.querySelector("input"), m = f.querySelector(".lm");
+    setTimeout(() => inp.focus(), 50);
+    f.querySelector(".lo").onclick = () => out(s);
+    f.querySelector(".fg").onclick = e => window.bcxForgotPin(s.user.code, e.currentTarget);   // bcx-forgot v1
+    f.onsubmit = async e => {
+      e.preventDefault(); const pin = inp.value.trim(); if (!pin) return;
+      m.style.color = "#444"; m.textContent = "Checking...";
+      let ok = null; try { ok = await pinOk(s, pin); } catch (er) {}
+      if (ok === null) { m.style.color = "#b91c1c"; m.textContent = "This phone can't check the PIN. Log out and log in again."; return; }
+      if (!ok) { const n = (get("bcx-lock-fails") || 0) + 1; set("bcx-lock-fails", n); inp.value = "";
+        if (n >= 5) { try { localStorage.removeItem("bcx-lock-fails"); } catch (er) {} return out(s); }
+        m.style.color = "#b91c1c"; m.textContent = `Wrong PIN (${5 - n} tries left).`; return; }
+      try { localStorage.removeItem("bcx-lock-fails"); localStorage.removeItem(L); } catch (er) {}
+      box.remove(); box = null; touch(true);
+    };
+  }
+  function check() {
+    const s = sess(); if (!s) { if (box) { box.remove(); box = null; } return; }
+    const r = get(K), l = get(L);
+    if (box) { if (l !== s.token) { box.remove(); box = null; } return; }   // unlocked in another BCX app
+    if (l && l === s.token) return lock(s);                                     // locked in another BCX app
+    if (!r || r.tok !== s.token) return touch(true);                            // a new login: start the clock
+    if (Date.now() - r.t > IDLE) return lock(s);
+  }
+  ["pointerdown", "keydown", "touchstart", "scroll"].forEach(ev => window.addEventListener(ev, () => touch(), {passive: true, capture: true}));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) touch(true); else check(); });
+  window.addEventListener("pagehide", () => touch(true));
+  window.addEventListener("storage", e => { if (e.key === L || e.key === "ct-session") check(); });
+  setInterval(() => { if (!document.hidden) check(); }, 30e3);
+  if (document.body) check(); else document.addEventListener("DOMContentLoaded", check);
+})();
+</script>
+</body></html>
