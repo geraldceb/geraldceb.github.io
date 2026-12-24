@@ -110,7 +110,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 .ct .meta { color: var(--muted); font-size: 12.5px; } .ct .tg { white-space: nowrap; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Call Dashboard</b><p class="small" style="margin:0" id="gate-t">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
-<header class="top"><div class="wrap wide"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Call Dashboard</b><small>v1.4 · Dispatch Board + Call Attendance · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap wide"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Call Dashboard</b><small>v1.5 · Dispatch Board + Call Attendance · Developed by Gerald Pakree</small></div></div></header>
 <main class="wrap wide" id="app" hidden>
   <div id="v-list" style="display:grid;gap:14px">
     <section class="card">
@@ -129,7 +129,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <div><button class="btn small" id="back">‹ Dashboard</button></div>
     <div id="call" style="display:grid;gap:14px"></div>
   </div>
-  <div class="foot">Call Dashboard v1.4 · Developed by Gerald Pakree</div>
+  <div class="foot">Call Dashboard v1.5 · Developed by Gerald Pakree</div>
 </main>
 <script>/* BCX Call Dashboard v1.0
    The Dispatch Board with each engineer's progress from Call Attendance: accepted with an ETA, on route, on site,
@@ -144,7 +144,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
          All / Allocated / Not allocated filter (replaces "Not allocated" in the engineer list). 
    v1.3: checks for a new version when the app comes back to the front. */
 "use strict";
-const VER = "1.4";
+const VER = "1.5";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = {get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }};
@@ -341,7 +341,7 @@ window.addEventListener("DOMContentLoaded", () => {
 });
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 </script>
-<script>/* v1.4: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.5: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -391,6 +391,36 @@ header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent);
   sync();
 })();
 </script>
+<!-- bcx-forgot v1 (shared by every BCX app): "Forgot my PIN" - the script emails the person their PIN (to the email on the
+     Users tab, at most once every 15 minutes) and a pop-up says to check that email. Used on the login screens, the lock
+     screen and the Spares Custody PIN boxes. -->
+<script>
+window.bcxForgotPin = async function (code, btn) {
+  function pop(title, text, ok) {
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px;font-family:system-ui,Segoe UI,Arial,sans-serif";
+    d.innerHTML = '<div role="alertdialog" style="background:#fff;color:#111;border-radius:14px;padding:20px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4);text-align:center">'
+      + '<div style="font-size:34px;line-height:1">' + (ok ? "&#9993;" : "&#9888;") + '</div><div style="font-weight:700;font-size:18px;margin:8px 0 6px">' + title + '</div>'
+      + '<div style="font-size:15px;line-height:1.45;color:#333;margin-bottom:16px"></div>'
+      + '<button type="button" style="width:100%;padding:12px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#D22432;color:#fff">OK</button></div>';
+    d.querySelector("div div:nth-child(3)").textContent = text;
+    d.querySelector("button").onclick = function () { d.remove(); };
+    document.body.appendChild(d); d.querySelector("button").focus();
+  }
+  code = String(code || "").trim().toUpperCase();
+  if (!code) return pop("Who is it for?", "Type or choose the Nav code first, then tap Forgot my PIN.", false);
+  var api; try { api = JSON.parse(localStorage.getItem("ct-api") || "null"); } catch (e) {}
+  api = api || "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+  var t = btn && btn.textContent; if (btn) { btn.disabled = true; btn.textContent = "Sending..."; }
+  try {
+    var j = await (await fetch(api, {method: "POST", body: JSON.stringify({action: "pinRemind", code: code}), redirect: "follow"})).json();
+    if (!j.ok) throw new Error(j.error || "Couldn't send it.");
+    pop("Check your email", "The PIN for " + code + " has been emailed to " + j.to + ". Check the inbox, and the junk folder too.", true);
+  } catch (e) {
+    pop("Couldn't send the PIN", e instanceof TypeError ? "No signal. Try again when you have signal." : /Unknown action/i.test(e.message) ? "This isn't switched on yet. Ask your manager for your PIN." : String(e.message).replace(/^The server was busy \((.*)\)$/, "$1"), false);
+  } finally { if (btn) { btn.disabled = false; btn.textContent = t; } }
+};
+</script>
 <!-- bcx-lock v1 (shared by every BCX app): after 30 min without use the app locks; only the PIN is typed to carry on.
      The PIN is checked on this phone (same salted hash the custody handovers use), so it works with no signal and nothing
      waiting to send is touched. 5 wrong PINs log the phone out. The stores big screen (?screen=1), group leaders and stores never lock. -->
@@ -426,11 +456,13 @@ header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent);
       <input type="password" inputmode="numeric" name="bcx-lock-pin" autocomplete="off" placeholder="PIN" style="width:100%;box-sizing:border-box;font-size:20px;padding:12px;border:1px solid #bbb;border-radius:10px;color:#111;background:#fff;letter-spacing:4px">
       <div class="lm" style="min-height:20px;font-size:13px;color:#b91c1c;margin:8px 0"></div>
       <button style="width:100%;padding:13px;font-size:16px;font-weight:700;border:0;border-radius:10px;background:#0b5cad;color:#fff">Unlock</button>
+      <button type="button" class="fg" style="width:100%;margin-top:10px;padding:11px;font-size:15px;font-weight:700;border:1.5px solid #555;border-radius:10px;background:#fff;color:#111">Forgot my PIN? Email it to me</button>
       <button type="button" class="lo" style="width:100%;margin-top:10px;padding:10px;font-size:14px;border:1px solid #bbb;border-radius:10px;background:#fff;color:#333">Not ${esc(s.user.name.split(" ")[0])}? Log out</button></form>`;
     document.body.appendChild(box);
     const f = box.querySelector("form"), inp = f.querySelector("input"), m = f.querySelector(".lm");
     setTimeout(() => inp.focus(), 50);
     f.querySelector(".lo").onclick = () => out(s);
+    f.querySelector(".fg").onclick = e => window.bcxForgotPin(s.user.code, e.currentTarget);   // bcx-forgot v1
     f.onsubmit = async e => {
       e.preventDefault(); const pin = inp.value.trim(); if (!pin) return;
       m.style.color = "#444"; m.textContent = "Checking...";
