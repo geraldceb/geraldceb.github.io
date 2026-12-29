@@ -1,5 +1,5 @@
 // Offline support for BCX Training Module. The version changes whenever the app changes.
-const CACHE = "training-v1-0-20261208";
+const CACHE = "training-v1-1-20261229";
 const EXCLUDE = []; // other apps in sub-folders of this site keep their own offline copy
 const CORE = ["./", "./index.html", "./manifest.webmanifest"];
 const BASE = new URL("./", self.registration.scope).pathname;

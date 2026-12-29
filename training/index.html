@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="../icon-192.png">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>BCX Training Module v1.0</title>
+<title>BCX Training Module v1.1</title>
 <style>
 :root { --red: #D22432; --ink: #F4F1EE; --mute: #A9A19C; --bg: #141110; --panel: #1E1A19; --line: #34302E; --good: #3FAE6A; }
 * { box-sizing: border-box; }
@@ -102,13 +102,17 @@ footer { border-top: 1px solid var(--line); padding: 8px 18px 12px; }
   .side { align-self: start; } .side h2 { margin: 2px 0 4px; font-size: 19px; } .side .cap { min-height: 4.4em; font-size: 15px; }
   .step, .next { display: none; } .ctl .lbl { display: none; } footer { padding: 4px 8px 10px; }
 }
+/* v1.1: fits small phones - title shortens, the buttons squeeze up instead of running off the screen */
+header .ttl { min-width: 0; flex: 1 1 auto; } header .ttl b, header .ttl small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aud { flex: none; }
+@media (max-width: 440px) { header .ttl small { display: none; } .aud button { padding: 5px 9px; } .ctl { gap: 0; } .ctl button { padding: 6px 7px; } .ctl .time { font-size: 12px; } .ctl .lbl { display: none; } .pill { white-space: normal; } }
 </style>
 </head>
 <body>
 <div class="app">
   <header>
     <a id="h-home" href="../" title="Home" style="display:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:6px 9px;font-size:18px;line-height:1">&#8962;</a><div class="logo">BC<span>X</span></div>
-    <div class="ttl"><b>Training Module</b><small>How to use the BCX Field Apps · v1.0 · Developed by Gerald Pakree</small></div>
+    <div class="ttl"><b>Training Module</b><small>How to use the BCX Field Apps · v1.1 · Developed by Gerald Pakree</small></div>
     <div class="aud" id="aud" hidden><button data-a="all" class="on">All</button><button data-a="eng">Engineers</button><button data-a="lead">Leads</button></div>
   </header>
   <div class="stage">
