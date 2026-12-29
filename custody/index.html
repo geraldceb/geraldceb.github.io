@@ -173,11 +173,24 @@ label.import input { position: absolute; inset: 0; opacity: 0; width: 100%; curs
 details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 .homeled { background: rgba(46, 125, 79, .13); border-left: 4px solid #2E7D4F; border-radius: 8px; padding: 8px 10px; }
 .homeled .hm { color: #2E7D4F; font-weight: 700; }
+/* v4.33: new look - bigger choices, "waiting for your signature" on top, Scan stays at the bottom of the home screen */
+.action { grid-template-columns: 52px 1fr; padding: 16px; border-radius: 14px; min-height: 88px; }
+.action .ic { width: 52px; height: 52px; border-radius: 14px; font-size: 24px; }
+.action b { font-size: 19px; } .action small { font-size: 15px; }
+.needcard { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.needcard h2 { color: var(--warn); }
+.needrow { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
+.needrow > span:first-child { flex: 1; min-width: 0; display: grid; gap: 2px; } .needrow b { font-size: 17px; } .needrow small { color: var(--muted); font-size: 13px; }
+.needrow .signb { background: var(--accent); color: #fff; font: 700 16px/1 var(--body); padding: 14px 18px; border-radius: 12px; flex: none; }
+.trow { border-radius: 14px; padding: 12px 14px; }
+.scanbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+.scanbar .btn { max-width: 608px; margin: 0 auto; min-height: 56px; font-size: 18px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+body.has-scanbar main { padding-bottom: 100px; }
 </style>
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.32</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.33</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -200,6 +213,11 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 <section id="v-home" hidden style="display:grid;gap:16px">
   <div class="banner" id="queue-banner" hidden></div>
   <div class="small" id="who" style="padding:0 2px"></div>
+  <!-- v4.33: new look - handovers waiting for your signature come first -->
+  <section class="card needcard" id="t-needs" hidden>
+    <h2>Waiting for your signature <span class="aside" id="t-needs-n"></span></h2>
+    <div class="list" id="t-needs-l"></div>
+  </section>
   <section class="card">
     <h2>What are you doing?</h2>
     <div class="actions">
@@ -450,6 +468,7 @@ details.more summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 </section>
 
 </main>
+<div class="scanbar" id="scanbar" hidden><button class="btn primary block" id="scanbar-go"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4"/><path d="M16 4h4v4"/><path d="M20 16v4h-4"/><path d="M8 20H4v-4"/><path d="M8 12h8"/></svg> Scan a handover QR</button></div>
 
 <div class="scan" id="scan" hidden>
   <video id="scan-video" playsinline muted></video>
@@ -13616,7 +13635,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.32";
+const APP_VERSION = "4.33";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -13699,6 +13718,7 @@ const VIEWS = ["v-login", "v-home", "v-out", "v-collected", "v-ret", "v-find", "
 let current = "";
 function show(v, push) {
   VIEWS.forEach(x => $(x).hidden = x !== v); current = v; window.scrollTo(0, 0);
+  const sb = $("scanbar"); if (sb) { sb.hidden = v !== "v-home"; document.body.classList.toggle("has-scanbar", v === "v-home"); }   // v4.33
   if (push !== false) { const was = history.state && history.state.v;
     // first screen after opening, same screen again, or a trail opening from the find screen: replace, so Back goes to the screen before
     if (!was || was === v || (v === "v-trail" && was === "v-find")) history.replaceState({v}, "", location.pathname + location.search);
@@ -13912,6 +13932,10 @@ function renderTrailList() {
         <span class="chip">${t.type === "OUT" ? "Outbound" : "Return"}</span>${t.shortItems ? `<span class="chip bad">${t.shortItems} missing</span>` : ""}${t.waitingForMe ? '<span class="chip bad">Confirm: you</span>' : t.unconfirmed ? '<span class="chip bad">Not signed by giver</span>' : ""}</span>
         <span class="r2">${t.type === "OUT" ? "For " + esc(t.bookedToName || t.bookedTo) : "From " + esc(t.bookedToName || t.bookedTo)} · ${navLine(t) || `${t.items} item${t.items === 1 ? "" : "s"} · now with <b>${esc(t.currentHolderName)}</b>`}<br>${esc(t.lastHopAt)}${t.navDoc ? " · " + esc(t.navDoc) : ""}</span></button>`;
     }).join("") : `<div class="empty">${q ? "Nothing matches “" + esc(q) + "”." + ($("t-done").checked || TRAILS_DONE ? "" : " Searching completed trails too...") : "No open trails."}</div>`;
+  // v4.33: the ones waiting for my signature, at the top of the home screen
+  const need = TRAILS.filter(t => t.waitingForMe && !closed(t)), nb = $("t-needs");
+  if (nb) { nb.hidden = !need.length; $("t-needs-n").textContent = need.length ? String(need.length) : "";
+    $("t-needs-l").innerHTML = need.map(t => `<button class="needrow" data-ref="${esc(t.ref)}"><span><b>${t.type === "OUT" ? "For " + esc(t.bookedToName || t.bookedTo) : "From " + esc(t.bookedToName || t.bookedTo)} · ${t.items} item${t.items === 1 ? "" : "s"}</b><small class="mono">${esc(t.ref)}${t.navDoc ? " · " + esc(t.navDoc) : ""}</small></span><span class="signb">Sign</span></button>`).join(""); }
   $("t-multi").textContent = PICK ? "Cancel" : "Select several"; $("t-multi-hint").hidden = !PICK;
   $("t-multi").hidden = !PICK && TRAILS.filter(t => !closed(t)).length < 2;
   const go = $("t-multi-go"); go.hidden = !PICK || !PICK.refs.length;
@@ -15374,12 +15398,14 @@ function init() {
   };
   $("t-done").onchange = loadTrails;
   $("t-search").addEventListener("input", onSearch);
+  $("t-needs-l").onclick = e => { const b = e.target.closest("[data-ref]"); if (b) openTrail(b.dataset.ref); };
   $("t-list").onclick = e => { const b = e.target.closest("[data-ref]"); if (!b) return; if (PICK) togglePick(b.dataset.ref); else openTrail(b.dataset.ref); };
   $("t-multi").onclick = () => setPick(!PICK);
   $("t-multi-next").onclick = pickNext;
   $("d-multi").onclick = async e => { const i = e.target.dataset.mpdf, t = e.target.dataset.mtags; if (i != null && MULTI[i]) savePdf(MULTI[i].bytes, MULTI[i].name);
     if (t != null && MULTI[t]) tagsOrFill(MULTI[t].res.items, MULTI[t].res.trail.bookedTo, "v-done", "d-msg"); };
   $("queue-banner").onclick = e => { if (e.target.id === "q-retry") { e.target.disabled = true; e.target.textContent = "Sending..."; const q = Q(); q.forEach(x => { if (!x.error) x.notBefore = 0; }); ls.set("ct-queue", q); processQueue(); } const d = e.target.dataset.qdel; if (d && (!e.target.dataset.adm || confirm("Remove this from the waiting list? It has NOT gone into the custody log and will be lost."))) queueDel(d); };
+  $("scanbar-go").onclick = () => $("go-scan").click();
   $("go-out").onclick = startOut; $("go-ret").onclick = startRet; $("go-scan").onclick = () => { msg("f-msg", ""); $("f-ref").value = ""; show("v-find"); };
   // outbound
   $("o-pdf").onchange = e => { const f = [...e.target.files]; e.target.value = ""; onPdfs(f); };
@@ -15571,7 +15597,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.32: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.33: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
