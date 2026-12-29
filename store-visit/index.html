@@ -146,7 +146,7 @@ footer.bar #share { min-height: 48px; flex: none; }
 
 <!-- v1.12: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.23 · Developed by Gerald Pakree</small></div></div>
+  <div class="mark"><div class="title"><span>Store Visit</span><small>v1.24 · Developed by Gerald Pakree</small></div></div>
   <div class="status" aria-live="polite">
     <span class="pill" id="pill-checks">Checks 0/6</span>
     <span class="pill" id="pill-photos">0 photos</span>
@@ -957,7 +957,7 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.23: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.24: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -1016,6 +1016,20 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   })();
 })();
 </script>
+<!-- bcx-look v2 (shared by the BCX apps, 29 Dec 2026): the new look - same colours, bigger buttons and fields, rounder cards,
+     bigger back/home buttons. Styling only: nothing the app does changes. -->
+<style>
+header.top .wrap { min-height: 60px; }
+.bcx-home, .bcx-back { width: 44px !important; height: 44px !important; border-radius: 12px !important; }
+.btn { min-height: 48px; border-radius: 12px; font-weight: 700; }
+.btn.small { min-height: 40px; border-radius: 10px; }
+.btn.primary { min-height: 52px; font-size: 17px; }
+footer.bar .btn, footer .btn.primary { min-height: 56px; font-size: 18px; border-radius: 12px; padding-inline: 22px; }
+.card, section.card, section.step { border-radius: 14px; }
+main input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), main select { min-height: 48px; border-radius: 10px; font-size: 16px; }
+main textarea { border-radius: 10px; font-size: 16px; }
+.seg button { min-height: 44px; }
+</style>
 <!-- bcx-ui v1 (shared by every BCX app): every button looks like a button (darker border, light fill, bold); Refresh is a
      big button; the app's "Start again" lives at the top in the header (it still asks before clearing anything). -->
 <style>
