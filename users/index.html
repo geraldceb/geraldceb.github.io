@@ -93,7 +93,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Manage users</b><p class="small" id="gate-t" style="margin:0">Only the Admin can manage users. Log in on the BCX Field Apps page with your Admin login.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
 <!-- v1.7: Pod field (PMB, RB, SC...) for Spares Request. v1.6: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Manage users</b><small>v1.25 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Manage users</b><small>v1.26 · Developed by Gerald Pakree</small></div></div></header>
 
 <main class="wrap" id="v-list" hidden>
   <div class="row" style="flex-wrap:wrap"><button class="btn primary big" id="add" style="flex:2 1 100%">+ Add a person</button><button class="btn big" id="items" style="flex:1">Item list</button><button class="btn big" id="stores" style="flex:1">Store list</button><button class="btn big" id="tickets" style="flex:1">Tickets <span id="tk-n"></span></button><button class="btn big" id="vers" style="flex:1">App versions</button></div>
@@ -101,14 +101,14 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <input type="search" id="q" placeholder="Search name or Nav code" autocomplete="off" spellcheck="false">
     <div class="chips" id="filt">
       <button class="fchip" data-f="all" aria-pressed="true">All</button><button class="fchip" data-f="ENG" aria-pressed="false">Engineers</button>
-      <button class="fchip" data-f="STORES" aria-pressed="false">Stores</button><button class="fchip" data-f="ADMIN" aria-pressed="false">Admin</button><button class="fchip" data-f="GL" aria-pressed="false">Group Leaders</button><button class="fchip" data-f="NOTAGS" aria-pressed="false">Fault tags off</button>
+      <button class="fchip" data-f="STORES" aria-pressed="false">Stores</button><button class="fchip" data-f="ADMIN" aria-pressed="false">Admin</button><button class="fchip" data-f="GL" aria-pressed="false">Group Leaders</button><button class="fchip" data-f="NOTAGS" aria-pressed="false">Fault tags off</button><button class="fchip" data-f="D:FIELD" aria-pressed="false">Field</button><button class="fchip" data-f="D:PROJECTS" aria-pressed="false">Projects</button><button class="fchip" data-f="D:OFFICE" aria-pressed="false">Office</button><button class="fchip" data-f="D:STORES" aria-pressed="false">Stores dept</button>
       <button class="fchip" data-f="locked" aria-pressed="false">Locked out</button><button class="fchip" data-f="off" aria-pressed="false">Switched off</button></div>
     <div class="small" id="count"></div>
   </section>
   <div class="msg" id="lmsg"></div>
   <div class="list" id="list"><div class="empty">Loading...</div></div>
   <div class="row" style="justify-content:space-between"><button class="btn refresh" id="reload">⟳ Refresh</button><span class="row" style="gap:6px"><button class="btn small" id="mailall">Email everyone their login</button><button class="btn small" id="csv">Download the list (Excel)</button></span></div>
-  <div class="foot">Manage users v1.25 · Developed by Gerald Pakree<br>The same logins work in all the BCX field apps.</div>
+  <div class="foot">Manage users v1.26 · Developed by Gerald Pakree<br>The same logins work in all the BCX field apps.</div>
 </main>
 
 <main class="wrap" id="v-edit" hidden>
@@ -120,6 +120,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
     <div class="field"><span class="lbl">Name</span><input id="e-name" autocomplete="off" placeholder="e.g. Waseem Khan"></div>
     <div class="field"><span class="lbl">Nav code</span><input id="e-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. WASKHA"></div>
     <div class="field"><span class="lbl">Role</span><div class="seg3" id="e-role"><button data-r="ENG">Engineer</button><button data-r="STORES">Stores</button><button data-r="ADMIN">Admin</button></div></div>
+    <div class="field"><span class="lbl">Department – Field includes the pods (Field POD)</span><select id="e-dept"><option value="FIELD">Field (incl. Field POD)</option><option value="PROJECTS">Projects</option><option value="OFFICE">Office</option><option value="STORES">Stores</option></select></div>
     <div class="field"><span class="lbl">Pod (optional) – engineers in the same pod see each other's boot stock in Spares Request</span><input id="e-pod" list="e-pods" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="e.g. PMB, RB, SC"><datalist id="e-pods"><option value="PMB"><option value="RB"><option value="SC"></datalist></div>
     <div class="field"><span class="lbl">Email (optional) – more than one? separate with a comma</span><input id="e-email" type="text" inputmode="email" autocomplete="off" placeholder="name@bcx.co.za, name@gmail.com"></div>
     <label class="toggle"><span><b>Group Leader</b><br><span class="small">Checks spares requests and sends them to stores (Spares Request)</span></span><input type="checkbox" id="e-gl"></label>
@@ -308,9 +309,12 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
 
 </script>
 <script>
-const VER = "1.25", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "1.26", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const APP_URL = "https://geraldceb.github.io/";
 const ROLE = {ENG: "Engineer", STORES: "Stores", ADMIN: "Admin"};
+// v1.26: department (blank on the sheet = Field; Stores logins = Stores). Field and Field POD are one department.
+const DEPT = {FIELD: "Field", PROJECTS: "Projects", OFFICE: "Office", STORES: "Stores"};
+const deptOf = u => DEPT[u.dept] ? u.dept : u.role === "STORES" ? "STORES" : "FIELD";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -346,13 +350,13 @@ async function load(note) {
 }
 function renderList() {
   const q = $("q").value.trim().toLowerCase();
-  const pass = u => (FILTER === "all" ? u.active : FILTER === "off" ? !u.active : FILTER === "locked" ? u.locked : FILTER === "GL" ? u.active && u.gl : FILTER === "NOTAGS" ? u.noTags : u.active && u.role === FILTER)
+  const pass = u => (FILTER === "all" ? u.active : FILTER === "off" ? !u.active : FILTER === "locked" ? u.locked : FILTER === "GL" ? u.active && u.gl : FILTER === "NOTAGS" ? u.noTags : FILTER.startsWith("D:") ? u.active && deptOf(u) === FILTER.slice(2) : u.active && u.role === FILTER)
     && (!q || (u.name + " " + u.code + " " + (u.email || "")).toLowerCase().includes(q));
   const list = USERS.filter(pass);
   const on = USERS.filter(u => u.active), locked = USERS.filter(u => u.locked).length;
-  $("count").textContent = `${on.length} active: ${on.filter(u => u.role === "ENG").length} engineers, ${on.filter(u => u.role === "STORES").length} stores, ${on.filter(u => u.role === "ADMIN").length} admin` + (USERS.length - on.length ? ` · ${USERS.length - on.length} switched off` : "") + (locked ? ` · ${locked} locked out` : "");
+  $("count").textContent = `${on.length} active: ${on.filter(u => u.role === "ENG").length} engineers, ${on.filter(u => u.role === "STORES").length} stores, ${on.filter(u => u.role === "ADMIN").length} admin` + (USERS.length - on.length ? ` · ${USERS.length - on.length} switched off` : "") + (locked ? ` · ${locked} locked out` : "") + " · " + Object.keys(DEPT).map(k => `${DEPT[k]} ${on.filter(u => deptOf(u) === k).length}`).join(", ");
   $("list").innerHTML = list.map(u => `<button class="ucard ${u.active ? "" : "off"}" data-code="${esc(u.code)}"><span class="av ${u.role}">${esc(initials(u.name))}</span>
-      <span><span class="nm">${esc(u.name)}</span><span class="sub"><span class="mono">${esc(u.code)}</span><span class="chip ${u.role === "ADMIN" ? "bad" : u.role === "STORES" ? "info" : ""}">${ROLE[u.role] || u.role}</span>${u.gl ? '<span class="chip ok">Group Leader</span>' : ""}${u.noTags ? '<span class="chip bad">Fault tags off</span>' : ""}${u.pod ? `<span class="chip info">Pod ${esc(u.pod)}</span>` : ""}
+      <span><span class="nm">${esc(u.name)}</span><span class="sub"><span class="mono">${esc(u.code)}</span><span class="chip ${u.role === "ADMIN" ? "bad" : u.role === "STORES" ? "info" : ""}">${ROLE[u.role] || u.role}</span>${u.gl ? '<span class="chip ok">Group Leader</span>' : ""}${u.noTags ? '<span class="chip bad">Fault tags off</span>' : ""}${deptOf(u) === "FIELD" ? (u.pod ? `<span class="chip info">Field POD ${esc(u.pod)}</span>` : "") : `<span class="chip warn">${DEPT[deptOf(u)]}</span>`}
       ${u.active ? "" : '<span class="chip">Switched off</span>'}${u.locked ? '<span class="chip bad">Locked out</span>' : ""}${u.trailsHeld ? `<span class="chip warn">${u.trailsHeld} trail${u.trailsHeld === 1 ? "" : "s"}</span>` : ""}
       <span>${seenTxt(u)}</span></span></span><span class="go">&#8250;</span></button>`).join("")
     || `<div class="empty">${q ? "No one matches “" + esc(q) + "”." : "No one here."}</div>`;
@@ -370,7 +374,7 @@ function openEdit(code) {
   const u = code ? USERS.find(x => x.code === code) : null; CUR = u;
   $("e-title").textContent = u ? u.name : "Add a person";
   $("e-name").value = u ? u.name : ""; $("e-code").value = u ? u.code : ""; $("e-code").readOnly = !!u;
-  $("e-email").value = u ? u.email || "" : ""; $("e-active").checked = u ? u.active : true; $("e-gl").checked = !!(u && u.gl); $("e-notags").checked = !!(u && u.noTags); $("e-pod").value = u ? u.pod || "" : ""; setRole(u ? u.role : "ENG");
+  $("e-email").value = u ? u.email || "" : ""; $("e-active").checked = u ? u.active : true; $("e-gl").checked = !!(u && u.gl); $("e-notags").checked = !!(u && u.noTags); $("e-pod").value = u ? u.pod || "" : ""; $("e-dept").value = u ? deptOf(u) : "FIELD"; setRole(u ? u.role : "ENG");
   $("e-newpin").value = ""; $("e-newpin-l").textContent = u ? "New PIN (4-8 digits)" : "PIN (4-8 digits, or leave empty for a random one)";
   $("e-newpin").placeholder = u ? "Leave empty to keep it" : "Leave empty for a random PIN";
   $("e-pinbox").hidden = !u; $("e-pin").textContent = "••••"; $("e-show").textContent = "Show";
@@ -384,7 +388,7 @@ function openEdit(code) {
   msg("emsg", ""); show("v-edit"); if (!u) setTimeout(() => $("e-name").focus(), 50);
 }
 async function save() {
-  const isNew = !CUR, u = {code: $("e-code").value.trim().toUpperCase(), name: $("e-name").value.trim(), role: ROLEV, email: $("e-email").value.trim(), active: $("e-active").checked, gl: $("e-gl").checked, noTags: $("e-notags").checked, pod: $("e-pod").value.trim().toUpperCase(), pin: $("e-newpin").value.trim()};
+  const isNew = !CUR, u = {code: $("e-code").value.trim().toUpperCase(), name: $("e-name").value.trim(), role: ROLEV, email: $("e-email").value.trim(), active: $("e-active").checked, gl: $("e-gl").checked, noTags: $("e-notags").checked, pod: $("e-pod").value.trim().toUpperCase(), dept: $("e-dept").value, pin: $("e-newpin").value.trim()};
   if (!u.name) return msg("emsg", "Enter the person's name.", "err");
   if (!/^[A-Z0-9_]{2,12}$/.test(u.code)) return msg("emsg", "The Nav code must be 2-12 letters or numbers, e.g. WASKHA.", "err");
   if (u.pin && !/^\d{4,8}$/.test(u.pin)) return msg("emsg", "The PIN must be 4 to 8 digits.", "err");
@@ -696,8 +700,8 @@ $("csv").onclick = () => {   // v1.25: a real Excel file
   const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const list = USERS.slice().sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || String(a.role).localeCompare(String(b.role)) || String(a.name).localeCompare(String(b.name)));
   bcxXlsx(`BCX users ${day}`, [{name: "Users", title: "BCX Field Apps - users", note: `${USERS.filter(u => u.active).length} active of ${USERS.length} · made ${d.toLocaleString("en-ZA")} · grey = not active, amber = no email on file`,
-    cols: [{h: "Nav code"}, {h: "Name", w: 26}, {h: "Role", w: 16}, {h: "Active"}, {h: "Email", w: 32}, {h: "Last used"}, {h: "Last login"}, {h: "Custody trails held", n: true}],
-    rows: list.map(u => ({cells: [u.code, u.name, ROLE[u.role] || u.role, u.active ? "Yes" : "No", u.email ? u.email : {v: "", s: "warn"}, u.lastSeen || "", u.lastLogin || "", u.trailsHeld || ""], s: u.active ? "" : "note"}))}]);
+    cols: [{h: "Nav code"}, {h: "Name", w: 26}, {h: "Role", w: 16}, {h: "Department", w: 14}, {h: "Pod"}, {h: "Active"}, {h: "Email", w: 32}, {h: "Last used"}, {h: "Last login"}, {h: "Custody trails held", n: true}],
+    rows: list.map(u => ({cells: [u.code, u.name, ROLE[u.role] || u.role, DEPT[deptOf(u)], u.pod || "", u.active ? "Yes" : "No", u.email ? u.email : {v: "", s: "warn"}, u.lastSeen || "", u.lastLogin || "", u.trailsHeld || ""], s: u.active ? "" : "note"}))}]);
 };
 
 SESS = ls.get("ct-session");
@@ -728,7 +732,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.25: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.26: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
