@@ -90,7 +90,7 @@ details summary { cursor: pointer; }
 main > *, .card, .tw, #t-rec, #t-rep, #rep-team { min-width: 0; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Boot Stock Planner</b><p class="small" style="margin:0" id="gate-t">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Boot Stock Planner</b><small>v1.1 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>Boot Stock Planner</b><small>v1.3 · Developed by Gerald Pakree</small></div></div></header>
 <main class="wrap" id="app" hidden>
   <section class="card">
     <h2>History from Nav <span class="aside" id="d-range"></span></h2>
@@ -205,7 +205,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
 
 </script>
 <script>
-/* Boot Stock Planner engine (v1.0) - works on the Nav Item Ledger Entries exports:
+/* Boot Stock Planner engine (v1.2: replacements and spare links only between parts of the same kind) - works on the Nav Item Ledger Entries exports:
    BI (Boot Issue, into the engineer's T boot), SMS (the faulty part taken out at a customer on a service order, into
    the engineer's F boot) and BR (Boot Return, from a T or F boot back to stores).
    - Usage = SMS (the actual use). BI only means booked to someone, BR is a return (faulty from F, or unused from T).
@@ -218,6 +218,25 @@ const BSP = (() => {
   const DAY = 864e5;
   const pre = d => /^SMS/i.test(d) ? "SMS" : /^BI/i.test(d) ? "BI" : /^BR/i.test(d) ? "BR" : "";
   const day = t => new Date(t).toISOString().slice(0, 10);
+  // v1.2: what kind of part it is, from its description - a faulty PSU can only be replaced by a PSU, never a printer
+  const KIND = [["psu", /\bPSU\b|POWER ?SUPPLY|ADAPT[OE]R|CHARGER|TRANSFORMER/], ["cable", /CABLE|\bCBL\b|LEAD\b|CORD\b/], ["pinpad", /PIN ?PAD|PINPAD|\bPED\b|\bP\/P\b|VX ?\d{3}|LANE ?\d{4}|MOVE ?\d{4}|DESK ?\d{4}/],
+    ["kit", /MAINT(ENANCE)? KIT|FUSER|MEM(ORY)? KIT|DRUM|TONER|ROLLER/], ["printer", /PRINT|\bPRIN?\b|\bPRN\b|\bTM-?[TUH]?\d|ZEBRA Z[DTM]\d|LABEL/], ["pda", /\bPDA\b|\bTC\d{2}|\bMC\d{2,4}\b|HANDHELD|MOBILE COMPUTER/], ["scanner", /SCAN/], ["drawer", /DRAWER/],
+    ["keyboard", /KEYBOARD|KEYPAD|\bKB\b/], ["battery", /BATTER/], ["display", /DISPLAY|MONITOR|SCREEN|\bLCD\b|TOUCH/], ["scale", /SCALE/], ["cradle", /CRADLE|DOCK/], ["mouse", /MOUSE/], ["storage", /\bSSD\b|\bHDD\b|HARD ?DRIVE/],
+    ["pc", /\bPC\b|DESKTOP|LAPTOP|LATITUDE|THINKCENTRE|OPTIPLEX|ELITEDESK|PRODESK|PROLINE|ENGAGE|\bI[3579]-\d|NOTEBOOK|\bCPU\b|RETAIL SYST/], ["tablet", /TABLET|GAL(AXY)? TAB|\bTAB A\d|\bIPAD/], ["tv", /\bTV\b/]];
+  // the spare's item number says it too: PSU0020/4, PAD0033/8, PRI0031/38, CBL0621/4 ...
+  const PREFIX = {PSU: "psu", CBL: "cable", PAD: "pinpad", PRI: "printer", PDA: "pda", SCA: "scanner", SCN: "scanner", DRA: "drawer", CDR: "drawer", KEY: "keyboard", KBD: "keyboard",
+    BAT: "battery", MON: "display", DIS: "display", LCD: "display", FUS: "kit", MKT: "kit", HDD: "storage", SSD: "storage", MOU: "mouse", CRA: "cradle"};
+  const kindOf = (d, item) => { d = String(d || "").toUpperCase(); const k = KIND.find(x => x[1].test(d)); if (k) return k[0];
+    const pre = (/^([A-Z]{3})\d/.exec(String(item || "").toUpperCase()) || [])[1]; return (pre && PREFIX[pre]) || ""; };
+  const words = d => new Set(String(d || "").toUpperCase().split(/[^A-Z0-9]+/).filter(w => w.length >= 3 && !/^(THE|AND|FOR|WITH|USB|SERIAL|NEW|REFURB|UNIT|ASSY|KIT)$/.test(w)));
+  // how well a booked part fits a faulty part: -1 = a different kind of part, higher = better
+  function fit(fItem, fDesc, bItem, bDesc) {
+    if (fItem === bItem) return 100;
+    const a = kindOf(fDesc, fItem), b = kindOf(bDesc, bItem);
+    if (a && b && a !== b) return -1;
+    const fw = words(fDesc); let shared = 0; words(bDesc).forEach(w => { if (fw.has(w)) shared++; });
+    return (a && a === b ? 10 : 0) + shared;
+  }
 
   // rows: {t (ms, transaction time or posting date), d (yyyy-mm-dd), doc, so, item, desc, ser, tag, loc, rem, ship, from, to}
   function prepare(rows) {
@@ -251,10 +270,15 @@ const BSP = (() => {
     const usedBI = new Set(), usedBR = new Set();
     const biBySO = new Map(); P.BI.forEach(b => { if (!b.so) return; const k = b.eng + "|" + b.so; (biBySO.get(k) || biBySO.set(k, []).get(k)).push(b); });
     const brF = P.BR.filter(b => b.box === "F");
+    const smsBySO = new Map(); P.SMS.forEach(s => { const k = s.eng + "|" + s.so; smsBySO.set(k, (smsBySO.get(k) || 0) + 1); });
     const ev = P.SMS.map(s => {
       // the replacement: a BI on the same call to the same engineer (before or after the SMS), else the same item within the window
-      let rep = (biBySO.get(s.eng + "|" + s.so) || []).filter(b => !usedBI.has(b))[0], how = rep ? "call" : "";
-      if (!rep) { rep = P.BI.find(b => !usedBI.has(b) && !b.recon && b.eng === s.eng && b.item === s.item && b.t >= s.t - DAY && b.t <= s.t + opt.itemWindow * DAY); if (rep) how = "item"; }
+      const onCall = (biBySO.get(s.eng + "|" + s.so) || []).filter(b => !usedBI.has(b)), smsOnCall = smsBySO.get(s.eng + "|" + s.so) || 1;
+      let rep = null, best = -1;
+      onCall.forEach(b => { const f = fit(s.item, s.desc, b.item, b.desc); if (f > best) { best = f; rep = b; } });
+      if (rep && (best < 0 || (best === 0 && (onCall.length > 1 || smsOnCall > 1)))) rep = null;   // only a part that fits; a lone part on a lone SMS is fine if not a different kind
+      let how = rep ? "call" : "";
+      if (!rep) { rep = P.BI.find(b => !usedBI.has(b) && !b.recon && !b.so && b.eng === s.eng && b.item === s.item && b.t >= s.t - DAY && b.t <= s.t + opt.itemWindow * DAY); if (rep) how = "item"; }
       if (rep) usedBI.add(rep);
       // the faulty return: a BR from his F boot of the same serial, else the same item (no serial) within the window
       let ret = s.ser ? brF.find(b => !usedBR.has(b) && b.eng === s.eng && b.ser === s.ser && b.t >= s.t - DAY) : null;
@@ -277,9 +301,14 @@ const BSP = (() => {
     const bi = new Map(); P.BI.forEach(b => { if (!b.so) return; const k = b.eng + "|" + b.so; (bi.get(k) || bi.set(k, []).get(k)).push(b); });
     const pairs = new Map(), desc = new Map();
     P.BI.forEach(b => { if (!desc.has(b.item)) desc.set(b.item, b.desc); });
-    P.SMS.forEach(s => { (bi.get(s.eng + "|" + s.so) || []).forEach(b => { const m = pairs.get(s.item) || pairs.set(s.item, new Map()).get(s.item); m.set(b.item, (m.get(b.item) || 0) + 1); }); });
+    P.SMS.forEach(s => { const on = bi.get(s.eng + "|" + s.so) || []; if (!on.length) return;
+      const m = pairs.get(s.item) || pairs.set(s.item, new Map()).get(s.item);
+      if (on.some(b => b.item === s.item)) { m.set(s.item, (m.get(s.item) || 0) + 1); return; }   // the same item was booked: that's the spare
+      let top = 0; on.forEach(b => { top = Math.max(top, fit(s.item, s.desc, b.item, b.desc)); });
+      if (top <= 0) return;   // nothing of the same kind on that call
+      on.forEach(b => { if (fit(s.item, s.desc, b.item, b.desc) === top) m.set(b.item, (m.get(b.item) || 0) + 1); }); });
     const map = new Map();
-    pairs.forEach((m, faulty) => {
+    pairs.forEach((m, faulty) => { if (!m.size) return;
       const best = [...m.entries()].sort((a, b) => b[1] - a[1] || (b[0] === faulty) - (a[0] === faulty))[0];
       const stocked = desc.has(faulty);   // the faulty number is itself a spare we stock: only re-link it when the pairing is seen twice or more
       map.set(faulty, best[0] === faulty || (m.has(faulty) && m.get(faulty) === best[1]) || (stocked && best[1] < 2) ? faulty : best[0]);
@@ -319,11 +348,11 @@ const BSP = (() => {
       return Object.assign(it, {from,perMonth: Math.round(it.uses / months * 10) / 10, rec, have, diff: rec - have, engs: it.engs.size, team: eng ? null : rec * it.engs.size});
     }).sort((a, b) => b.uses - a.uses || b.have - a.have || a.item.localeCompare(b.item));
   }
-  return {prepare, replenishment, recommend, usage, stockFor, STATUS};
+  return {prepare, replenishment, recommend, usage, stockFor, STATUS, kindOf, fit};
 })();
 if (typeof module !== "undefined") module.exports = BSP;
 
-const VER = "1.1";
+const VER = "1.3";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } } };
@@ -433,11 +462,14 @@ function renderRec() {
     : `<tr><td class=mono>${esc(r.item)}</td><td>${esc(r.desc)}</td><td class="mono small">${esc(r.from)}</td><td class=n>${r.uses}</td><td class=n>${r.perMonth}</td><td class=n>${r.engs}</td><td class=n><b>${r.rec || ""}</b></td><td class=n>${r.team || ""}</td><td class=n>${r.have || ""}</td></tr>`).join("")
     || `<tr><td colspan=9 class=small>Nothing to show.</td></tr>`) + "</tbody>" + (list.length > 400 ? `<tfoot><tr><td colspan=9 class=small>Showing 400 of ${list.length}: search to narrow it down, or download the full list.</td></tr></tfoot>` : "");
 }
+// v1.3: real Excel files laid out like the screen
 $("rec-csv").onclick = () => {
-  const eng = $("eng").value;
-  csv(`Recommended boot stock - ${eng ? nameOf(eng) : "team"} - ${ddmm(P.to).replace(/\//g, "-")}.csv`, eng
-    ? [["Item No.", "Description", "Covers faulty", "Used (" + P.days + " days)", "Per month", "In boot now", "Keep in boot", "Add", "Take out"], ...RECROWS.map(r => [r.item, r.desc, r.from, r.uses, r.perMonth, r.have, r.rec, Math.max(0, r.diff), Math.max(0, -r.diff)])]
-    : [["Item No.", "Description", "Covers faulty", "Used (" + P.days + " days)", "Per month", "Engineers using it", "Keep each", "Team total", "In boots now"], ...RECROWS.map(r => [r.item, r.desc, r.from, r.uses, r.perMonth, r.engs, r.rec, r.team, r.have])]);
+  const eng = $("eng").value, who = eng ? nameOf(eng) : "team", note = `${who} · usage (SMS) ${ddmm(P.from)} to ${ddmm(P.to)}, ${P.days} days · made ${new Date().toLocaleString("en-ZA")}`;
+  bcxXlsx(`Recommended boot stock - ${who} - ${ddmm(P.to).replace(/\//g, "-")}`, [eng
+    ? {name: "Recommended", title: "Recommended boot stock - " + who, note: note + " · amber = add to the boot, green = can come out", cols: [{h: "Item No."}, {h: "Description", w: 38}, {h: "Covers faulty", w: 26}, {h: "Used", n: true}, {h: "Per month", n: true}, {h: "In boot now", n: true}, {h: "Keep in boot", n: true}, {h: "Add", n: true}, {h: "Take out", n: true}],
+       rows: RECROWS.map(r => [r.item, r.desc, r.from, r.uses, r.perMonth, r.have || "", {v: r.rec || "", s: "bold"}, r.diff > 0 ? {v: r.diff, s: "warn"} : "", r.diff < 0 ? {v: -r.diff, s: "ok"} : ""])}
+    : {name: "Recommended", title: "Recommended boot stock - team", note, cols: [{h: "Item No."}, {h: "Description", w: 38}, {h: "Covers faulty", w: 26}, {h: "Used", n: true}, {h: "Per month", n: true}, {h: "Engineers using it", n: true}, {h: "Keep each", n: true}, {h: "Team total", n: true}, {h: "In boots now", n: true}],
+       rows: RECROWS.map(r => [r.item, r.desc, r.from, r.uses, r.perMonth, r.engs, {v: r.rec || "", s: "bold"}, r.team || "", r.have || ""])}]);
 };
 
 /* ---------- replenishment ---------- */
@@ -478,16 +510,25 @@ function renderRep() {
 $("rep-team").addEventListener("click", e => { const r = e.target.closest("[data-eng]"); if (!r) return; $("eng").value = r.dataset.eng; render(); window.scrollTo({top: $("main").offsetTop - 70}); });
 $("rep-f").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; FIL = b.dataset.f; $("rep-f").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
 $("rep-csv").onclick = () => {
-  const eng = $("eng").value;
-  csv(`Boot replenishment - ${eng ? nameOf(eng) : "team"} - ${ddmm(P.to).replace(/\//g, "-")}.csv`, [["Used (SMS date)", "Engineer", "Code", "Service order", "Customer", "Faulty item", "Description", "Serial", "SMS document",
-    "Replacement BI", "BI item", "BI date", "Days to replacement", "Matched on", "Faulty BR", "BR date", "Days to return", "Status"],
-    ...REPROWS.map(e => [ddmm(e.s.d), nameOf(e.s.eng), e.s.eng, e.s.so, e.s.ship, e.s.item, e.s.desc, e.s.ser, e.s.doc, e.rep ? e.rep.doc : "", e.rep ? e.rep.item : "", e.rep ? ddmm(e.rep.d) : "", e.repDays, e.how === "call" ? "same call" : e.how === "item" ? "same item" : "",
-      e.ret ? e.ret.doc : "", e.ret ? ddmm(e.ret.d) : "", e.retDays, BSP.STATUS[e.status]])]);
+  const eng = $("eng").value, who = eng ? nameOf(eng) : "team", ST = {ok: "ok", bad: "bad", warn: "warn", "": ""};
+  const note = `${who} · ${ddmm(P.from)} to ${ddmm(P.to)} · made ${new Date().toLocaleString("en-ZA")}`, ev = REP.events.filter(e => !eng || e.s.eng === eng), sheets = [];
+  if (!eng) {
+    const per = new Map(); REP.events.forEach(e => { const p = per.get(e.s.eng) || per.set(e.s.eng, {n: 0, done: 0, norep: 0, noret: 0, neither: 0, pending: 0}).get(e.s.eng); p.n++; p[e.status]++; });
+    const rows = [...per.entries()].map(([k, p]) => Object.assign({eng: k, bad: p.norep + p.noret + p.neither, j: p.n - p.pending}, p)).sort((a, b) => b.bad - a.bad || b.n - a.n);
+    const t = k => rows.reduce((n, p) => n + p[k], 0), tj = t("j");
+    sheets.push({name: "Team", title: "Boot replenishment - team", note, cols: [{h: "Engineer", w: 26}, {h: "Code"}, {h: "Used (SMS)", n: true}, {h: "Done %", n: true}, {h: "No replacement", n: true}, {h: "Faulty not returned", n: true}, {h: "Neither", n: true}, {h: "Too new", n: true}],
+      rows: rows.map(p => [nameOf(p.eng), p.eng, p.n, p.j ? Math.round(p.done / p.j * 100) : "", p.norep ? {v: p.norep, s: "bad"} : "", p.noret ? {v: p.noret, s: "warn"} : "", p.neither ? {v: p.neither, s: "bad"} : "", p.pending || ""]),
+      total: ["Total", "", t("n"), tj ? Math.round(t("done") / tj * 100) : "", t("norep"), t("noret"), t("neither"), t("pending")]});
+  }
+  sheets.push({name: "Parts used", title: "Boot replenishment - every part used (SMS)", note: note + " · red = no replacement, amber = faulty not returned, green = done", cols: [{h: "Used (SMS date)"}, {h: "Engineer", w: 22}, {h: "Code"}, {h: "Service order"}, {h: "Customer", w: 34}, {h: "Faulty item"}, {h: "Description", w: 32}, {h: "Serial"}, {h: "SMS document"},
+      {h: "Replacement BI"}, {h: "BI item"}, {h: "BI date"}, {h: "Days to replacement", n: true}, {h: "Matched on"}, {h: "Faulty BR"}, {h: "BR date"}, {h: "Days to return", n: true}, {h: "Status", w: 22}],
+    rows: REPROWS.map(e => [ddmm(e.s.d), nameOf(e.s.eng), e.s.eng, e.s.so, e.s.ship, e.s.item, e.s.desc, e.s.ser, e.s.doc, e.rep ? e.rep.doc : "", e.rep ? e.rep.item : "", e.rep ? ddmm(e.rep.d) : "", e.repDays == null ? "" : Math.round(e.repDays), e.how === "call" ? "same call" : e.how === "item" ? "same item" : "",
+      e.ret ? e.ret.doc : "", e.ret ? ddmm(e.ret.d) : "", e.retDays == null ? "" : Math.round(e.retDays), {v: BSP.STATUS[e.status], s: ST[CH[e.status]]}])});
+  const ns = REP.noSms.filter(b => !eng || b.eng === eng);
+  if (ns.length) sheets.push({name: "Issued, no SMS", title: "Issued to the boot (BI) with no part used on the call", note, cols: [{h: "Issued"}, {h: "Engineer", w: 22}, {h: "Service order"}, {h: "Customer", w: 34}, {h: "Item"}, {h: "Description", w: 34}, {h: "Document"}],
+    rows: ns.slice().reverse().map(b => [ddmm(b.d), nameOf(b.eng), b.so, b.ship, b.item, b.desc, b.doc])});
+  bcxXlsx(`Boot replenishment - ${who} - ${ddmm(P.to).replace(/\//g, "-")}`, sheets);
 };
-function csv(name, rows) {
-  const t = "\ufeff" + rows.map(r => r.map(v => { v = v == null ? "" : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(",")).join("\r\n");
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], {type: "text/csv"})); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
-}
 
 /* ---------- start (Admin only) ---------- */
 (async () => {
@@ -524,7 +565,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.1: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.3: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -572,6 +613,85 @@ header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent);
     var cf = document.getElementById("confirm"); if (cf && !cf.hidden) { cf.scrollIntoView({block: "center"}); var y = cf.querySelector("#confirm-yes"); if (y) y.focus({preventScroll: true}); } }, 30); });   // the "are you sure?" box is at the bottom of the page
   var q = 0; new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"]});
   sync();
+})();
+</script>
+<script>
+/* bcx-xlsx v1 (shared): real Excel files (.xlsx) laid out like the app - one tab per view, a title row, a red header row,
+   filter arrows, the header frozen, columns sized, and the app's colours (overdue red, due amber, done green).
+   bcxXlsx(fileName, [{name, title, note, cols: [{h, w, n}], rows: [[v | {v, s}]], total}])
+     n: true = a number column; s: "bad" | "warn" | "ok" | "b" (bold) for one cell; a row can be {cells: [...], s} to colour it all. */
+window.bcxXlsx = (function () {
+  const xe = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const colName = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  // styles: 0 normal, 1 header, 2 title, 3 note, 4 bad, 5 warn, 6 ok, 7 bold, 8 number, 9 bad number, 10 warn number, 11 ok number, 12 bold number
+  const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.##"/></numFmts>
+<fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="14"/><color rgb="FFD22432"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF6E6662"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFB4261D"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF8A5A00"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1F7A4D"/><name val="Calibri"/></font></fonts>
+<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD22432"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF8E2DF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7ECD4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE1F1E8"/></patternFill></fill></fills>
+<borders count="2"><border/><border><bottom style="thin"><color rgb="FFDED8D3"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="13">
+<xf/><xf fontId="2" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf fontId="3" applyFont="1"/><xf fontId="4" applyFont="1"/>
+<xf fontId="5" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="6" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="7" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="1" borderId="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="164" fontId="5" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="6" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="7" fillId="5" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="1" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const SX = {"": 0, bad: 4, warn: 5, ok: 6, b: 7, bold: 7, note: 3}, SN = {"": 8, bad: 9, warn: 10, ok: 11, b: 12, bold: 12, note: 3};
+  function sheetXml(sh) {
+    const cols = sh.cols, out = [], hr = sh.note ? 4 : 3;   // title, note, blank, header
+    let r = 1;
+    out.push(`<row r="${r}"><c r="A${r}" t="inlineStr" s="2"><is><t xml:space="preserve">${xe(sh.title || sh.name)}</t></is></c></row>`); r++;
+    if (sh.note) { out.push(`<row r="${r}"><c r="A${r}" t="inlineStr" s="3"><is><t xml:space="preserve">${xe(sh.note)}</t></is></c></row>`); r++; }
+    r++;
+    out.push(`<row r="${r}" ht="22" customHeight="1">` + cols.map((c, i) => `<c r="${colName(i)}${r}" t="inlineStr" s="1"><is><t xml:space="preserve">${xe(c.h)}</t></is></c>`).join("") + `</row>`); r++;
+    const all = sh.rows.concat(sh.total ? [{cells: sh.total, s: "b"}] : []);
+    all.forEach(row => {
+      const cells = Array.isArray(row) ? row : row.cells, rs = Array.isArray(row) ? "" : row.s || "";
+      out.push(`<row r="${r}">` + cells.map((v, i) => {
+        const o = v && typeof v === "object" ? v : {v}, s = o.s || rs, val = o.v, ref = colName(i) + r;
+        if (val == null || val === "") return s ? `<c r="${ref}" s="${SX[s] || 0}"/>` : "";
+        if (cols[i] && cols[i].n && typeof val === "number" && isFinite(val)) return `<c r="${ref}" s="${SN[s] || 8}"><v>${val}</v></c>`;
+        return `<c r="${ref}" t="inlineStr" s="${SX[s] || 0}"><is><t xml:space="preserve">${xe(val)}</t></is></c>`;
+      }).join("") + `</row>`); r++;
+    });
+    const last = Math.max(hr, r - 1 - (sh.total ? 1 : 0)), lastCol = colName(cols.length - 1);
+    const widths = cols.map((c, i) => c.w || Math.min(60, Math.max(8, Math.ceil(String(c.h).length * 1.15) + 3, ...sh.rows.slice(0, 300).map(row => { const v = (Array.isArray(row) ? row : row.cells)[i]; return Math.ceil(String(v && typeof v === "object" ? v.v ?? "" : v ?? "").length * 1.1) + 3; }))));
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${out.join("")}</sheetData>${sh.rows.length ? `<autoFilter ref="A${hr}:${lastCol}${last}"/>` : ""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  }
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    files.forEach(f => { const nm = enc.encode(f.name), d = enc.encode(f.data), c = crc32(d);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, d);
+      const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint32(16, c, true); ch.setUint32(20, d.length, true); ch.setUint32(24, d.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      cen.push(new Uint8Array(ch.buffer), nm); off += 30 + nm.length + d.length; });
+    const cl = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cl, true); end.setUint32(16, off, true);
+    return new Blob(parts.concat(cen, [new Uint8Array(end.buffer)]), {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+  function build(sheets) {
+    const used = new Set(), names = sheets.map(s => { let n = String(s.name || "Sheet").replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Sheet", k = 2; while (used.has(n.toLowerCase())) n = n.slice(0, 28) + " " + k++; used.add(n.toLowerCase()); return n; });
+    const files = [
+      {name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
+      {name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets><definedNames>${sheets.map((s, i) => s.rows.length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(names[i]).replace(/'/g, "''")}'!$A$${s.note ? 4 : 3}:$${colName(s.cols.length - 1)}$${(s.note ? 4 : 3) + s.rows.length}</definedName>` : "").join("")}</definedNames></workbook>`},
+      {name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+      {name: "xl/styles.xml", data: STYLES}
+    ].concat(sheets.map((s, i) => ({name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s)})));
+    return zip(files);
+  }
+  return function (fileName, sheets) {
+    const blob = build(sheets), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = /\.xlsx$/i.test(fileName) ? fileName : fileName + ".xlsx";
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    return blob;
+  };
 })();
 </script>
 <!-- bcx-pc v1 (shared by every BCX app): "PC view" for the Admin, stores and group leaders on a computer: the page uses the

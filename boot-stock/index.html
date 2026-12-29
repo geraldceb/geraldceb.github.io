@@ -70,7 +70,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">My Boot Stock</b><p class="small" style="margin:0">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
 <!-- v1.7: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
-<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>My Boot Stock</b><small>v1.22 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a><div class="mark"><b>My Boot Stock</b><small>v1.23 · Developed by Gerald Pakree</small></div></div></header>
 <main class="wrap" id="app" hidden>
   <section class="card">
     <div class="row"><span id="who" style="flex:1"></span></div>
@@ -127,7 +127,7 @@ tr.click { cursor: pointer; } td .red { color: var(--poor); font-weight: 600; }
       <div class="list" id="det"></div>
     </section>
   </div>
-  <div class="foot">My Boot Stock v1.22 · Developed by Gerald Pakree<br>Working-boot maint stock (BI) may stay 30 days. Faulty stock should go back: 0-2 days fine, 3-7 days due, 8+ days late.</div>
+  <div class="foot">My Boot Stock v1.23 · Developed by Gerald Pakree<br>Working-boot maint stock (BI) may stay 30 days. Faulty stock should go back: 0-2 days fine, 3-7 days due, 8+ days late.</div>
 </main>
 <script>
 /* Minimal offline .xlsx reader: first worksheet -> array of rows (arrays of cell values).
@@ -204,7 +204,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
 </script>
 <script>
 const RES_DEFAULT = [["ARSMAH", "Arshad Mahomed", "148156", "TARSMAH", "FARSMAH"], ["ARVRAJ", "Arvin Rajcoomar", "149032", "TARVRAJ", "FARVRAJ"], ["BENFYN", "Bevan C Fynn", "152072", "TBENFYN", "FBENFYN"], ["BRAHIR", "Branden Harilal", "148249", "TBRAHIR", "FBRAHIR"], ["CALJON", "Caleb Jonah", "150263", "TCALJON", "FCALJON"], ["CLIMTH", "Clifford Bonga Mthiyane", "148224", "TCLIMTH", "FCLIMTH"], ["DALSTA", "Dale Eric Stadler", "148711", "TDALSTA", "FDALSTA"], ["DAMMUN", "Damien Munien", "154458", "TDAMMUN", "FDAMMUN"], ["DEVBUG", "Deven Bugwandeen", "148351", "TDEVBUG", "FDEVBUG"], ["DHINAI", "Dhilend Raj Naidu", "152921", "TDHINAI", "FDHINAI"], ["EUGCHE", "Eugene Chetty", "148204", "TEUGCHE", "FEUGCHE"], ["GERPAK", "Gerald Pakree", "148154", "TGERPAK", "FGERPAK"], ["GOPRAJ", "Gopaul Erald Rajendran", "148980", "TGOPRAJ", "FGOPRAJ"], ["JAHKHA", "Jahmeel Khan", "150978", "TJAHKHA", "FJAHKHA"], ["JERPAK", "Jeremy Christopher Pakree", "148748", "TJERPAK", "FJERPAK"], ["KEESTA", "Keegan Stapelfeldt", "148346", "TKEESTA", "FKEESTA"], ["KYLDAV", "Kylan David", "998025", "TKYLDAV", "FKYLDAV"], ["MAHYUS", "Mahomed Faheem Yusuf", "148362", "TMAHYUS", "FMAHYUS"], ["MAHPER", "Mahomed S Peroo", "152017", "TMAHPER", "FMAHPER"], ["MITSOO", "Mithesh Soomaroo", "153985", "TMITSOO", "FMITSOO"], ["MLUNZI", "Mlungisi Nzimande", "995154", "TMLUNZI", "FMLUNZI"], ["SAIKHA", "Mohammed Saif Khan", "153708", "TSAIKHA", "FSAIKHA"], ["MOHEBR", "Mohammed Z Ebrahim", "149013", "TMOHEBR", "FMOHEBR"], ["NADKHA", "Nadeem Khan", "151408", "TNADKHA", "FNADKHA"], ["NAEMAN", "Naeson Manikkam", "148350", "TNAEMAN", "FNAEMAN"], ["NELGOV", "Nelanthran Govinden", "148729", "TNELGOV", "FNELGOV"], ["NISNAI", "Nishay Naidoo", "998026", "TNISNAI", "FNISNAI"], ["NIVMAH", "Nivendra Maharaj", "148771", "TNIVMAH", "FNIVMAH"], ["PHENGW", "Phelelani Ndumiso Ngwane", "148388", "TPHENGW", "FPHENGW"], ["RAJNAI", "Raj Naidoo", "145998", "TRAJNAI", "FRAJNAI"], ["RIVMUR", "Rivasen B Muruvan", "148997", "TRIVMUR", "FRIVMUR"], ["RONHAR", "Ronesh Harilall", "148275", "TRONHAR", "FRONHAR"], ["SHAEBR", "Shaahid Ebrahim", "150189", "TSHAEBR", "FSHAEBR"], ["SIPNGE", "Siphesihle Ngeleka", "154054", "TSIPNGE", "FSIPNGE"], ["SIYKHU", "Siyabonga Khumalo", "154032", "TSIYKHU", "FSIYKHU"], ["SUGMAR", "Sugandren Mari", "148209", "TSUGMAR", "FSUGMAR"], ["SULISA", "Suleyman Isaacs", "998148", "TSULISA", "FSULISA"], ["UWACAS", "Uwais Syed Cassim", "155138", "TUWACAS", "FUWACAS"], ["UZAMAH", "Uzair Mahomed", "148813", "TUZAMAH", "FUZAMAH"], ["VENPIL", "Venay Pillay", "148142", "TVENPIL", "FVENPIL"], ["VERRAG", "Veron Raghoo", "148228", "TVERRAG", "FVERRAG"], ["VINJAC", "Vincent Jaku", "148352", "TVINJAC", "FVINJAC"], ["WASKHA", "Waseem Khan", "151827", "TWASKHA", "FWASKHA"], ["ZIABOB", "Zia Bobat", "154377", "TZIABOB", "FZIABOB"], ["ZUBKHA", "Zubair Khan", "149008", "TZUBKHA", "FZUBKHA"]];
-const VER = "1.22", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "1.23", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const WORK_MAX = 30;                      // working (maint) stock: older than this is overdue
 const FBANDS = [[0, 2, "0-2 days", ""], [3, 7, "3-7 days", "warn"], [8, 1e9, "8+ days", "bad"]];
 const WBANDS = [[0, 7, "0-7 days", ""], [8, 14, "8-14 days", ""], [15, 30, "15-30 days", "warn"], [31, 60, "31-60 days", "bad"], [61, 1e9, "60+ days", "bad"]];
@@ -419,12 +419,32 @@ function renderTeamView(L) {
   $("tv-hint").textContent = TV === "eng" || TV === "age" ? "tap a name" : TV === "old" ? "" : "tap a row";
   if (TV !== "eng") $("tv-other").innerHTML = teamOther(L);
 }
+// v1.23: a real Excel file laid out like the app: one tab per team view (as on screen) plus every boot line
 function teamCsv() {
-  const L = ledger(); if (!L) return; const c = v => { v = String(v == null ? "" : v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-  const rows = [["Engineer", "Code", "Boot", "Days", "Age band", "Overdue", "Posting date", "Document", "Item No.", "Description", "Serial No.", "Tag No.", "Qty", "SO", "Customer"]]
-    .concat(teamItems(L).map(i => [nameOf(i.eng), i.eng, i.kind === "faulty" ? "Faulty" : i.kind === "projects" ? "Project" : "Working", i.days, i.band ? i.band[2] : "", i.overdue || i.late ? "Yes" : "", i.date, i.doc, i.item, i.desc, i.serial, i.tag, i.qty, i.so, i.ship]));
-  const blob = new Blob(["﻿" + rows.map(r => r.map(c).join(",")).join("\r\n")], {type: "text/csv"}), a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = `Team boot stock ${String(L.date || "").replace(/\//g, "-")}.csv`; document.body.append(a); a.click(); a.remove();
+  const L = ledger(); if (!L) return;
+  const all = teamItems(L), engs = engineersOn(L), tone = i => i.overdue || i.late ? "bad" : i.due || (i.band && i.band[3] === "warn") ? "warn" : "";
+  const red = n => n ? {v: n, s: "bad"} : 0, grp = (key, filt) => { const m = new Map(); all.filter(filt || (() => true)).forEach(i => { const k = key(i) || "(none)"; (m.get(k) || m.set(k, []).get(k)).push(i); }); return [...m.entries()]; };
+  const note = `Item Ledger of ${L.date || "?"} · ${engs.length} engineers · made ${new Date().toLocaleString("en-ZA")}`;
+  const byEng = engs.map(c => ({c, s: summary(stockOf(c, L))})).sort((a, b) => (Q(b.s.overdue) + Q(b.s.late)) - (Q(a.s.overdue) + Q(a.s.late)) || b.s.oldestW - a.s.oldestW);
+  const items = grp(i => i.item).map(([k, a]) => ({k, d: a[0].desc, w: Q(a.filter(i => i.kind === "working")), f: Q(a.filter(i => i.kind === "faulty")), od: Q(a.filter(i => i.overdue || i.late)), engs: new Set(a.map(i => i.eng)).size, old: Math.max(...a.map(i => i.days || 0))})).sort((x, y) => y.od - x.od || y.old - x.old);
+  const cnt = (a, kind, b) => Q(a.filter(i => i.kind === kind && i.band === b)), bandCell = (n, b) => n ? {v: n, s: b[3] === "bad" ? "bad" : b[3] === "warn" ? "warn" : ""} : "";
+  const cust = grp(i => i.ship, i => i.kind === "faulty").map(([k, a]) => ({k, n: Q(a), late: Q(a.filter(i => i.late)), engs: new Set(a.map(i => i.eng)).size, old: Math.max(...a.map(i => i.days || 0))})).sort((x, y) => y.late - x.late || y.old - x.old);
+  const line = i => ({cells: [nameOf(i.eng), i.eng, i.kind === "faulty" ? "Faulty" : i.kind === "projects" ? "Project" : "Working", i.days == null ? "" : i.days, i.band ? i.band[2] : "", i.overdue || i.late ? "Yes" : "", ddmm(i.date), i.doc, i.item, i.desc, i.serial, i.tag, i.qty, i.so, i.ship], s: tone(i)});
+  const lineCols = [{h: "Engineer"}, {h: "Code"}, {h: "Boot"}, {h: "Days", n: true}, {h: "Age band"}, {h: "Overdue"}, {h: "Posting date"}, {h: "Document"}, {h: "Item No."}, {h: "Description", w: 36}, {h: "Serial No."}, {h: "Tag No."}, {h: "Qty", n: true}, {h: "SO"}, {h: "Customer", w: 34}];
+  bcxXlsx(`Team boot stock ${String(L.date || "").replace(/\//g, "-")}`, [
+    {name: "By engineer", title: "Team boot stock - by engineer", note, cols: [{h: "Engineer", w: 26}, {h: "Code"}, {h: "Working", n: true}, {h: "Over 30d", n: true}, {h: "Faulty", n: true}, {h: "8+d", n: true}, {h: "Oldest working (days)", n: true}, {h: "Oldest faulty (days)", n: true}],
+      rows: byEng.map(({c, s}) => [nameOf(c), c, Q(s.w), red(Q(s.overdue)), Q(s.f), red(Q(s.late)), s.oldestW, s.oldestF]),
+      total: ["Total", "", byEng.reduce((n, x) => n + Q(x.s.w), 0), byEng.reduce((n, x) => n + Q(x.s.overdue), 0), byEng.reduce((n, x) => n + Q(x.s.f), 0), byEng.reduce((n, x) => n + Q(x.s.late), 0), "", ""]},
+    {name: "By item", title: "Team boot stock - by item", note, cols: [{h: "Item No."}, {h: "Description", w: 38}, {h: "Working", n: true}, {h: "Faulty", n: true}, {h: "Overdue", n: true}, {h: "Engineers", n: true}, {h: "Oldest (days)", n: true}],
+      rows: items.map(x => [x.k, x.d, x.w, x.f, red(x.od), x.engs, x.old])},
+    {name: "By age", title: "Team boot stock - by days in the boot", note: note + " · W = working (BI), F = faulty; red is overdue", cols: [{h: "Engineer", w: 26}].concat(WBANDS.map(b => ({h: "W " + b[2], n: true})), FBANDS.map(b => ({h: "F " + b[2], n: true}))),
+      rows: engs.map(c => ({c, a: all.filter(i => i.eng === c)})).filter(r => r.a.length).map(r => [nameOf(r.c)].concat(WBANDS.map(b => bandCell(cnt(r.a, "working", b), b)), FBANDS.map(b => bandCell(cnt(r.a, "faulty", b), b)))),
+      total: ["Total"].concat(WBANDS.map(b => cnt(all, "working", b)), FBANDS.map(b => cnt(all, "faulty", b)))},
+    {name: "Faulty by customer", title: "Faulty stock still in boots - by customer", note, cols: [{h: "Customer", w: 36}, {h: "Faulty", n: true}, {h: "8+d", n: true}, {h: "Engineers", n: true}, {h: "Oldest (days)", n: true}],
+      rows: cust.map(x => [x.k, x.n, red(x.late), x.engs, x.old])},
+    {name: "Oldest", title: "The 100 oldest items in the team's boots", note, cols: lineCols, rows: all.filter(i => i.kind !== "projects").sort((a, b) => (b.days || 0) - (a.days || 0)).slice(0, 100).map(line)},
+    {name: "All items", title: "Every boot line", note: note + " · red = overdue, amber = due soon", cols: lineCols, rows: all.slice().sort((a, b) => nameOf(a.eng).localeCompare(nameOf(b.eng)) || (b.days || 0) - (a.days || 0)).map(line)}
+  ]);
 }
 function bars(el, items, bands) {
   const max = Math.max(1, ...bands.map(b => Q(items.filter(i => i.band === b))));
@@ -544,7 +564,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v1.22: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v1.23: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -592,6 +612,85 @@ header .btn.btn.btn.restart { color: var(--accent); border-color: var(--accent);
     var cf = document.getElementById("confirm"); if (cf && !cf.hidden) { cf.scrollIntoView({block: "center"}); var y = cf.querySelector("#confirm-yes"); if (y) y.focus({preventScroll: true}); } }, 30); });   // the "are you sure?" box is at the bottom of the page
   var q = 0; new MutationObserver(function () { if (!q) q = requestAnimationFrame(function () { q = 0; sync(); }); }).observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "class", "style"]});
   sync();
+})();
+</script>
+<script>
+/* bcx-xlsx v1 (shared): real Excel files (.xlsx) laid out like the app - one tab per view, a title row, a red header row,
+   filter arrows, the header frozen, columns sized, and the app's colours (overdue red, due amber, done green).
+   bcxXlsx(fileName, [{name, title, note, cols: [{h, w, n}], rows: [[v | {v, s}]], total}])
+     n: true = a number column; s: "bad" | "warn" | "ok" | "b" (bold) for one cell; a row can be {cells: [...], s} to colour it all. */
+window.bcxXlsx = (function () {
+  const xe = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+  const colName = i => { let s = ""; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  // styles: 0 normal, 1 header, 2 title, 3 note, 4 bad, 5 warn, 6 ok, 7 bold, 8 number, 9 bad number, 10 warn number, 11 ok number, 12 bold number
+  const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.##"/></numFmts>
+<fonts count="8"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+<font><b/><sz val="14"/><color rgb="FFD22432"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF6E6662"/><name val="Calibri"/></font>
+<font><b/><sz val="11"/><color rgb="FFB4261D"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF8A5A00"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF1F7A4D"/><name val="Calibri"/></font></fonts>
+<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD22432"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFF8E2DF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF7ECD4"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE1F1E8"/></patternFill></fill></fills>
+<borders count="2"><border/><border><bottom style="thin"><color rgb="FFDED8D3"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="13">
+<xf/><xf fontId="2" fillId="2" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf fontId="3" applyFont="1"/><xf fontId="4" applyFont="1"/>
+<xf fontId="5" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="6" fillId="4" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="7" fillId="5" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/><xf fontId="1" borderId="1" applyFont="1" applyBorder="1"/>
+<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="164" fontId="5" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="6" fillId="4" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="164" fontId="7" fillId="5" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="1" borderId="1" applyNumberFormat="1" applyFont="1" applyBorder="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const SX = {"": 0, bad: 4, warn: 5, ok: 6, b: 7, bold: 7, note: 3}, SN = {"": 8, bad: 9, warn: 10, ok: 11, b: 12, bold: 12, note: 3};
+  function sheetXml(sh) {
+    const cols = sh.cols, out = [], hr = sh.note ? 4 : 3;   // title, note, blank, header
+    let r = 1;
+    out.push(`<row r="${r}"><c r="A${r}" t="inlineStr" s="2"><is><t xml:space="preserve">${xe(sh.title || sh.name)}</t></is></c></row>`); r++;
+    if (sh.note) { out.push(`<row r="${r}"><c r="A${r}" t="inlineStr" s="3"><is><t xml:space="preserve">${xe(sh.note)}</t></is></c></row>`); r++; }
+    r++;
+    out.push(`<row r="${r}" ht="22" customHeight="1">` + cols.map((c, i) => `<c r="${colName(i)}${r}" t="inlineStr" s="1"><is><t xml:space="preserve">${xe(c.h)}</t></is></c>`).join("") + `</row>`); r++;
+    const all = sh.rows.concat(sh.total ? [{cells: sh.total, s: "b"}] : []);
+    all.forEach(row => {
+      const cells = Array.isArray(row) ? row : row.cells, rs = Array.isArray(row) ? "" : row.s || "";
+      out.push(`<row r="${r}">` + cells.map((v, i) => {
+        const o = v && typeof v === "object" ? v : {v}, s = o.s || rs, val = o.v, ref = colName(i) + r;
+        if (val == null || val === "") return s ? `<c r="${ref}" s="${SX[s] || 0}"/>` : "";
+        if (cols[i] && cols[i].n && typeof val === "number" && isFinite(val)) return `<c r="${ref}" s="${SN[s] || 8}"><v>${val}</v></c>`;
+        return `<c r="${ref}" t="inlineStr" s="${SX[s] || 0}"><is><t xml:space="preserve">${xe(val)}</t></is></c>`;
+      }).join("") + `</row>`); r++;
+    });
+    const last = Math.max(hr, r - 1 - (sh.total ? 1 : 0)), lastCol = colName(cols.length - 1);
+    const widths = cols.map((c, i) => c.w || Math.min(60, Math.max(8, Math.ceil(String(c.h).length * 1.15) + 3, ...sh.rows.slice(0, 300).map(row => { const v = (Array.isArray(row) ? row : row.cells)[i]; return Math.ceil(String(v && typeof v === "object" ? v.v ?? "" : v ?? "").length * 1.1) + 3; }))));
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetViews><sheetView workbookViewId="0"><pane ySplit="${hr}" topLeftCell="A${hr + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>
+<sheetData>${out.join("")}</sheetData>${sh.rows.length ? `<autoFilter ref="A${hr}:${lastCol}${last}"/>` : ""}<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  }
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    files.forEach(f => { const nm = enc.encode(f.name), d = enc.encode(f.data), c = crc32(d);
+      const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint32(14, c, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, d);
+      const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint32(16, c, true); ch.setUint32(20, d.length, true); ch.setUint32(24, d.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+      cen.push(new Uint8Array(ch.buffer), nm); off += 30 + nm.length + d.length; });
+    const cl = cen.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cl, true); end.setUint32(16, off, true);
+    return new Blob(parts.concat(cen, [new Uint8Array(end.buffer)]), {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+  function build(sheets) {
+    const used = new Set(), names = sheets.map(s => { let n = String(s.name || "Sheet").replace(/[\\/?*[\]:]/g, " ").slice(0, 31).trim() || "Sheet", k = 2; while (used.has(n.toLowerCase())) n = n.slice(0, 28) + " " + k++; used.add(n.toLowerCase()); return n; });
+    const files = [
+      {name: "[Content_Types].xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`},
+      {name: "_rels/.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+      {name: "xl/workbook.xml", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${names.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets><definedNames>${sheets.map((s, i) => s.rows.length ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${xe(names[i]).replace(/'/g, "''")}'!$A$${s.note ? 4 : 3}:$${colName(s.cols.length - 1)}$${(s.note ? 4 : 3) + s.rows.length}</definedName>` : "").join("")}</definedNames></workbook>`},
+      {name: "xl/_rels/workbook.xml.rels", data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+      {name: "xl/styles.xml", data: STYLES}
+    ].concat(sheets.map((s, i) => ({name: `xl/worksheets/sheet${i + 1}.xml`, data: sheetXml(s)})));
+    return zip(files);
+  }
+  return function (fileName, sheets) {
+    const blob = build(sheets), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = /\.xlsx$/i.test(fileName) ? fileName : fileName + ".xlsx";
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    return blob;
+  };
 })();
 </script>
 <!-- bcx-pc v1 (shared by every BCX app): "PC view" for the Admin, stores and group leaders on a computer: the page uses the
