@@ -74,6 +74,30 @@ h2 { margin: 0; font: 700 19px/1.15 var(--display); }
 #gate .m.ok { color: var(--good, #1F7A4D); }
 #gate .dev { text-align: center; font-size: 12px; color: var(--muted); }
 .ledage { display: inline-block; font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #E3F1E8; color: #1F6B43; white-space: nowrap; } .ledage.old { background: #FFF0D2; color: #8A5A00; } .ledage.vold { background: #FBE1DE; color: #B3261E; }
+/* v1.25: new look (same colours): bigger buttons and rows, one data box, account button */
+header.top .wrap { min-height: 64px; }
+.acct { width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--ink); color: var(--surface); font: 700 15px/1 var(--body); cursor: pointer; flex: none; }
+#sheet { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.35); display: grid; align-items: end; justify-items: center; }
+#sheet .sh { width: 100%; max-width: 560px; background: var(--surface); border-radius: 18px 18px 0 0; padding: 20px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; }
+#sheet .who { font-size: 17px; display: block; } #sheet .who b { font: 700 22px/1.2 var(--display); display: block; }
+.btn.big { min-height: 52px; font-size: 17px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.outline.outline.outline { border: 2px solid var(--ink); background: var(--surface); box-shadow: none; }
+.hello h1 { margin: 4px 0 0; font: 700 30px/1.1 var(--display); } .hello p { margin: 4px 0 0; color: var(--muted); font-size: 16px; }
+.card.data { gap: 10px; border-radius: 14px; }
+.drow { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; } .drow .t { flex: 1; min-width: 0; }
+.chip { font-weight: 700; font-size: 14px; padding: 4px 10px; border-radius: 12px; white-space: nowrap; background: var(--sunk); color: var(--ink); } .chip:empty { display: none; }
+.chip.ok { background: var(--good-soft); color: var(--good); } .chip.old { background: var(--warn-soft); color: var(--warn); } .chip.bad { background: var(--poor-soft); color: var(--poor); }
+.btn.imp { min-height: 44px; font-size: 15px; text-align: center; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+h2.sec { margin: 6px 0 -4px; font: 700 14px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.needs { display: grid; gap: 8px; margin-top: 8px; }
+.need { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 14px; border-radius: 12px; text-decoration: none; color: var(--ink); background: var(--poor-soft); }
+.need.warn { background: var(--warn-soft); } .need .n { width: 32px; height: 32px; border-radius: 16px; background: var(--poor); color: #fff; font: 700 17px/32px var(--body); text-align: center; flex: none; }
+.need.warn .n { background: var(--warn); } .need span.x { flex: 1; font-size: 16px; } .need span.x small { display: block; color: var(--muted); font-size: 15px; } .need .go { font-size: 24px; }
+.tile.tile { grid-template-columns: 48px minmax(0, 1fr) auto auto; min-height: 72px; border-left: 1px solid var(--line); border-radius: 14px; gap: 14px; }
+.tile.tile .ic { width: 48px; height: 48px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); font-size: 17px; }
+.tile.tile b { font: 700 19px/1.15 var(--body); } .tile.tile span { font-size: 15px; }
+.tile .bdg { background: var(--poor); color: #fff; font: 700 14px/1 var(--body); padding: 5px 10px; border-radius: 12px; white-space: nowrap; }
+#helpcard .btn { min-height: 48px; border-radius: 12px; } #helpcard .btn.small { min-height: 42px; }
 </style>
 </head><body>
 <div id="gate" hidden>
@@ -90,17 +114,20 @@ h2 { margin: 0; font: 700 19px/1.15 var(--display); }
   </form>
 </div>
 
-<header class="top"><div class="wrap"><img class="logo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAA8AIMDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDuPiB8WbbwDrFtp1xpU1208AnDxyhAPmIxyPauT/4aV03/AKFy7/8AAlf8K5f9pD/kd9L/AOwcP/Rslc74K+EmseONEfVLC+soIlnMJWYtnIAOeAfWgD0r/hpXTf8AoXLv/wACV/wqez/aQ0OSdVu9EvoIieXSRZMfhxXI/wDDOHib/oK6V+cn/wATWZr/AMC/Fmh6bJfRtaX6RKWkjtmJcDuQCBn8OaAPpTw74n0jxVp4vdHvUuYejAcMh9GB5BrZr4o8DeLr3wZ4lt9TtZG8ncFuYQeJou4Pv6e9fZ0d5bzWKXqyr9meISiQnA2EZz+VAE5YKCSQAOpNefeIvjN4O8PyNB9ve/uE4MdivmAH/eyF/WvHPij8WrvxReTaTo9w9vokZKllOGuvc/7PoPz9uE8O+ENe8V3PkaNp01ztOHkHCJ9WPAoA9vf9pPSwxC+Hrxl7EzqD/Ktbwr8c7LxT4nstEi0S4t5LtiolecELgE9Me1ecQ/s8eL5EDSXWlRE/wmZyR+S103gT4J+I/DHjXTNZvLvTXt7WQtIsMjljlSOMoPWgD0TxH8QB4c1Q2U+kTyKVDRyrIAHHqKj0T4mWOr6rFYPZy2pl4R5HBBbsPxrU8aeGV8SaK0cYAu4MvbsfX+79D/hXgxEkEpBDRyxvyOhUj+tctWpOE/I+my3AYPHYZ2Vqi31f3n1B1pa5LwL4nHiDRwJmX7bb4SYevo34/wA81k/Frx2vgzww6Wrj+1r4GO1GeYx3k/Dt74rpi1JXR87Woyo1HTnujI8VfHTSPDXiG50iLTptQNsdss0UoVQ/dRx2/nVvwT8XV8c66NMsfDtzEqqZJp2nBWJfU8dzxivlmOOe9uliiR5riaQKoHzM7E/qSa+v/hp4Hj8D+Fo7V1U6jcYlvJF7v2UH0Xp+Z70zM7eiiigD5k/aQ/5HfS/+wcP/AEbJXoH7O/8AyTu4/wCv+T/0FK8//aQ/5HfS/wDsHD/0bJXA6F4+8T+GrA2WjatLa2pkMpjWNCNxxk8g+goA+2ailmjt4XlkdUjQFmZjgADqTXx+PjD49H/MxTf9+o//AIms/WfiL4t8QWTWepa5cTWzfeiAVA312gZ/GgDI16e1ufEWqT2QC2kt3K8KjtGXJH6Yr3T4heI7rw/8EPDejhzHeanZQxSYPIiWNSw/HKj8TXlPw28LQeLvG1npt3cRxW4/fSq7YaVF5KL6k/yya7j9o1yPFGj2yjEUVjlAOgy5H9BQB5/4B8Iy+NfFdtpSMY4P9ZcyhfuRDr+J4A9zX2Lo+jWGhaZDp2m26W9tCMKij9T6n3rxH9mu0ix4gvTjzh5MQ9h85P8AT8q9/oAKKKKAEryP4m+F/s0/9u2qfupSFuVA6N2b8ehr1zIqreWkF7azWtwoeKVSrqe4NROmpqx14HGTwlZVI7dfQ+e/DutzeHtahv4slR8s0f8AfQ9R/hXnPj3xLfeKfFt5qN6rR4by4YSf9VGOi/1+pNeg65pyaTrd5YRzCdIHKrIPT0PuOhrEXwtaeI/FGk2k11HaC5uBFK7HBYddo/2uMD6rXLQnyvkZ9LneDhXorF0+i+9HUfAXwB59x/wl2pR/uoiUsFYfeboZPw6D3z6V9D1WsbO202xgsrSJYbeBBHFGnRVHAFWa7T48KKKKAPmT9pD/AJHfS/8AsHD/ANGyVq/B74b+GPFvg2XUNYsZJ7lLt4gwmZflCqRwD7msr9pD/kd9L/7Bw/8ARsldf8CNe0bS/Ac0F/qtlazG9kYRzXCocbU5wTQB03/CjvAP/QJl/wDAqX/GsnX/AIB+FrzTJV0ZJrC+CkxSNO0iE9gwOePpXoP/AAmPhn/oYdK/8C4/8ax9f+J3hTw/psl4+sWl3KFJjtraYPJIewwOn1NAHyHDPfaBriyxs0F9Yz5BHVZEP+Ir2H47wHWNF8K+LIV/c3Ntskx/CWAkX+b/AJV45d3FxrOs3Fz5e65vbhpNqjqztnA/E19e3vgm31j4Y23hS8YB47GKJZeuyVFGG/MflmgDxH4BeJodH8Xz6TcOEi1SNVQk8eauSo/EFh9cV9RV8K6tpOo+Gdbm06+ie3vbWTsccjowPp3Br2zwN8fYY7SKw8WpL5iDaL+Fd2//AH1659x+VAHv1FchD8UPBE0QdfE2ngf7Um0/keauWHjvwtql7FZWOvWNxdSnEcUcoLMcZ4FAHQ4rk/HXiZfD2jEQuv264ykA9PVvw/niujvbyCwspbu4cJDCpd2PYCvnrxFrc3iDWZr6XIU/LCh/gQdB/jWFeryqy3PXybL/AK1W5pfDH8fIzVWSeYIoaSWRsAdSxP8AWvP9d1SefWCV8yH7K+2MdGQg9fY5FfQ3wx8L+fcf29dp+6iJW2Rh1bu34dBXHfHjwB9ivf8AhLNOi/0a4YLeoo+5J2f6Hv7/AFqMPSsuZnbn2Yc8vq1N6Lf17fI9P+FXjuPxt4YRpmX+1LTEV2nqez/Q/wA8131fFHgTxddeCvFFtqsG94c+Xcwhv9bEeo+vce4r7M03ULXVtOt9QspRLa3CCSKQdwa6j5st0UUUAfOP7QOk6nqPjLTpLLT7u6RNPCs0ELOFPmScZAryP/hGdf8A+gHqX/gJJ/hX3VRQB8K/8Izr/wD0A9S/8BJP8Kt2PgrxPfziG28PanI5/wCnVwPxJGBX2/RQB4n8LvgzLoOoQ674kEbXseGt7RDuETf3mPQn0A6V7ZRRQBx3jf4eaL48slS+jMN5GMQ3kQ+dPY+o9j+lfPfiH4I+MNDldrazGqWw6S2hyce6Hn8s19a0UAfDEnhTxFE5R9B1RWHUG0k/wrsPhToOsWvxN0Oa50m+hhWV90klu6qP3bdSRX1vRQB5T8StT1LUJ10exs7t7WMhpnjhYiRuy5x0H8/pXH6D4U1HWNYhtJbW4t4Cd00skRQKo69e9fQLAbugpRjJwBWMqHNLmbPZw+dPD0PYUoW8/PuRWdpDY2sVtAgSKJQqKOwFM1HT7XVtOuNPvYhLa3CGOWM/xA1borY8Zycndnxr4v8Ah3rnhrxJdabBp95eWqtvgnigZg8Z6cgdex9xXqHwN17W9KlbwxrGm6hHZyEyWc0ts4WJupQkjgHqPf6173RQAUUUUAf/2Q==" alt="BCX" width="61" height="28"><div class="mark"><b>Field Apps</b><small>v1.24 · Developed by Gerald Pakree</small></div></div></header>
+<header class="top"><div class="wrap"><img class="logo" src="data:image/jpeg;base64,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" alt="BCX" width="61" height="28"><div class="mark" style="flex:1"><b>Field Apps</b><small>v1.25 · Developed by Gerald Pakree</small></div><button class="acct" id="acct" aria-label="Your account" hidden></button></div></header>
+<div id="sheet" hidden><div class="sh" role="dialog" aria-label="Your account"><div class="who" id="who"></div><button class="btn big" id="out">Log out</button><button class="btn big" id="sh-close">Close</button></div></div>
 <main class="wrap" id="app" hidden>
-  <div class="card">
-    <div class="who" id="who"></div>
-  </div>
-  <div class="card">
-    <h2>Item Ledger Entries</h2>
-    <div class="led" id="led"><div class="t" id="led-t"></div></div>
-    <div class="led"><button class="btn primary" id="led-latest" style="flex:1">Get the latest ledger</button><label class="btn">Import my own copy<input type="file" id="led-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
+  <!-- v1.25: new look - greeting, one data box with one button, "Needs you", bigger app rows -->
+  <div class="hello"><h1 id="hi">Hello</h1><p id="today"></p></div>
+  <div class="card data">
+    <div class="drow" id="led"><span class="t" id="led-t"></span><span class="chip" id="led-c"></span></div>
+    <div class="drow"><span class="t" id="brd-t"><b>Dispatch Board</b></span><span class="chip" id="brd-c"></span></div>
+    <button class="btn big outline" id="led-latest"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg> Get the latest data</button>
+    <label class="btn imp">Import a ledger file<input type="file" id="led-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>
     <div class="msg" id="led-msg"></div>
   </div>
+  <section id="needs" hidden><h2 class="sec">Needs you</h2><div id="needs-l" class="needs"></div></section>
+  <h2 class="sec">Apps</h2>
   <nav class="tiles">
     <a class="tile" data-mod="my-calls" href="my-calls/?hub=1"><span class="ic">MC</span><div><b>My Calls</b><span>Your calls from the Dispatch Board, with full details</span></div><span class="go">&#8250;</span></a>
     <a class="tile" data-mod="boot-recon" href="boot-recon/?hub=1"><span class="ic">BR</span><div><b>Boot Recon</b><span>Check your boot stock against the ledger</span></div><span class="go">&#8250;</span></a>
@@ -134,7 +161,7 @@ h2 { margin: 0; font: 700 19px/1.15 var(--display); }
     <div class="hrow"><button class="btn small" id="upd-check">Check for updates</button><button class="btn small" id="upd-repair">Repair the app</button></div>
     <div class="hsmall" id="vers"></div>
   </div>
-  <div class="foot">BCX Field Apps v1.24 · Developed by Gerald Pakree</div>
+  <div class="foot">BCX Field Apps v1.25 · Developed by Gerald Pakree</div>
 </main>
 
 <script>
@@ -220,7 +247,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
    - Login: same Google script and same saved login ("ct-session") as every app, so logging in here logs you into all of them.
    - Ledger: imported once here and saved where all the apps read it ("brl-ledger"; Fault Tags and Custody read that too).
      Older per-app copies are cleared so every app uses this one. */
-const VER = "1.24", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "1.25", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = {
@@ -241,8 +268,11 @@ function render() {
   if (!valid(s)) { $("app").hidden = true; $("gate").hidden = false; const lc = ls.get("bcx-last-code") || "";   // v1.18: the Nav code is remembered, only the PIN is typed
     if (lc && !$("l-code").value) $("l-code").value = lc; setTimeout(() => (lc ? $("l-pin") : $("l-code")).focus(), 50); return; }
   $("gate").hidden = true; $("app").hidden = false;
-  $("who").innerHTML = `<span>Logged in as <b>${esc(s.user.name)}</b> (${esc(s.user.code)})${s.user.role !== "ENG" ? " · " + esc(ROLE[s.user.role] || s.user.role) : ""}${s.user.gl ? " · Group Leader" : ""}</span><span class="sp"></span><button class="btn small" id="out">Log out</button>`;
-  $("out").onclick = () => { if (!confirm("Log out of the BCX apps on this phone?")) return; ls.del("ct-session"); render(); };
+  $("who").innerHTML = `<b>${esc(s.user.name)}</b>${esc(s.user.code)}${s.user.role !== "ENG" ? " · " + esc(ROLE[s.user.role] || s.user.role) : ""}${s.user.gl ? " · Group Leader" : ""}`;
+  $("acct").hidden = false; $("acct").textContent = String(s.user.name || s.user.code).split(/\s+/).filter(Boolean).filter((w, i, a) => i === 0 || i === a.length - 1).map(w => w[0]).join("").toUpperCase();
+  const h = new Date().getHours(); $("hi").textContent = `${h < 12 ? "Morning" : h < 17 ? "Afternoon" : "Evening"}, ${String(s.user.name || "").split(/\s+/)[0]}`;
+  $("today").textContent = new Date().toLocaleDateString("en-ZA", {weekday: "long", day: "numeric", month: "long"});
+  renderBoard(); renderNeeds(s);
   renderLedger();
   $("t-users").hidden = s.user.role !== "ADMIN";   // Admin only
   applyMods(s.user);
@@ -345,11 +375,12 @@ const ledAge = L => { const w = ledWhen(L); if (!w) return ""; if (w.day) { cons
 const ledHours = L => { const w = ledWhen(L); return w ? (w.day ? Math.max(0, (new Date().setHours(0, 0, 0, 0) - w.t) / 36e5) : (Date.now() - w.t) / 36e5) : null; };
 const ledAgeHtml = L => { const a = ledAge(L), h = ledHours(L); return a ? ` <span class="ledage${h >= 72 ? " vold" : h >= 24 ? " old" : ""}" title="How old this Item Ledger is">${a}</span>` : ""; };
 function renderLedger() {
-  const L = currentLedger(), box = $("led");
-  if (!L) { box.className = "led none"; $("led-t").innerHTML = "<b>No ledger on this phone yet.</b> Import today's Item Ledger Entries export."; return; }
+  const L = currentLedger(), c = $("led-c");
+  if (!L) { $("led-t").innerHTML = "<b>Item Ledger</b>"; c.className = "chip bad"; c.textContent = "None yet"; return; }
   const hrs = ledHours(L);   // v1.10: age from the export time, not from when it was imported
-  box.className = "led" + (hrs !== null && hrs >= 24 ? " old" : "");
-  $("led-t").innerHTML = `<b>Ledger ${esc(L.date || "")}</b>${ledAgeHtml(L)} · ${L.rows.length} lines<br>${esc(L.file || "")}${L.importedAt ? " · imported " + new Date(L.importedAt).toLocaleString("en-ZA", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : ""}`;
+  $("led-t").innerHTML = `<b>Item Ledger</b> · ${esc(String(L.date || "").slice(0, 5))}`;
+  c.className = "chip " + (hrs === null ? "" : hrs >= 72 ? "bad" : hrs >= 24 ? "old" : "ok"); c.textContent = ledAge(L) === "from today" ? "Today" : ledAge(L) || "Loaded";
+  if (L.src === "home") c.title = L.file || "";
 }
 function ledMsg(t, k) { const m = $("led-msg"); m.textContent = t; m.className = "msg" + (k ? " " + k : ""); }
 
@@ -382,9 +413,36 @@ async function importLedger(file) {
   if (!ls.set("brl-ledger", L)) return ledMsg("This phone is out of storage space, so the ledger couldn't be saved. Free some space and try again.", "err");
   const me = (ls.get("ct-session") || {}).user, mine = me && me.role === "ENG" ? data.filter(r => String(r[8]).toUpperCase().slice(1) === me.code).length : null;
   ledMsg(`Ledger loaded: ${data.length} lines${mine !== null ? `, ${mine} in your boots` : ""}. All the apps will use it.`, "ok");
-  renderLedger();
+  renderLedger(); try { renderNeeds(ls.get("ct-session")); } catch (e) {}
 }
 
+// v1.25: account sheet (log out lives here)
+$("acct").onclick = () => { $("sheet").hidden = false; };
+$("sh-close").onclick = () => { $("sheet").hidden = true; };
+$("sheet").addEventListener("click", e => { if (e.target.id === "sheet") $("sheet").hidden = true; });
+$("out").onclick = () => { if (!confirm("Log out of the BCX apps on this phone?")) return; ls.del("ct-session"); $("sheet").hidden = true; $("acct").hidden = true; render(); };
+// v1.25: the Dispatch Board the apps share (Spares Request / My Calls keep it in "sr-board")
+function renderBoard() {
+  const B = ls.get("sr-board"), c = $("brd-c"), t = B && (B.exported || B.at), d = t ? new Date(t) : null;
+  if (!B) { c.className = "chip bad"; c.textContent = "None yet"; return; }
+  if (!d || isNaN(d)) { c.className = "chip"; c.textContent = "Loaded"; return; }
+  const hrs = (Date.now() - d) / 36e5; c.className = "chip " + (hrs < 12 ? "ok" : hrs < 48 ? "old" : "bad");
+  c.textContent = hrs < 1 ? "Up to date" : d.toDateString() === new Date().toDateString() ? "Today " + d.toTimeString().slice(0, 5) : Math.max(1, Math.round(hrs / 24)) + (Math.round(hrs / 24) === 1 ? " day old" : " days old");
+}
+// v1.25: "Needs you" - from the ledger on this phone (same rules as My Boot Stock: working BI over 30 days, faulty 8+ days)
+function renderNeeds(s) {
+  const L = currentLedger(), code = s.user.code, box = $("needs"); let over = 0, late = 0;
+  if (L) { const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+    L.rows.forEach(r => { const loc = String(r[8] || "").toUpperCase(); if (loc.slice(1) !== code || !(Number(r[9]) > 0)) return; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r[0]); if (!m) return;
+      const days = Math.round((today - Date.UTC(+m[1], m[2] - 1, +m[3])) / 864e5), q = Number(r[9]) || 1, t = (String(r[1]).match(/^[A-Za-z]+/) || [""])[0].toUpperCase();
+      if (loc[0] === "F" && days >= 8) late += q; else if (loc[0] === "T" && t === "BI" && days > 30) over += q; }); }
+  const L2 = [];
+  if (late) L2.push(`<a class="need" href="boot-stock/?hub=1"><span class="n">${late}</span><span class="x"><b>Faulty item${late === 1 ? "" : "s"} to return</b><small>8 days or more in your faulty boot – My Boot Stock</small></span><span class="go">&#8250;</span></a>`);
+  if (over) L2.push(`<a class="need" href="boot-stock/?hub=1"><span class="n">${over}</span><span class="x"><b>Boot item${over === 1 ? "" : "s"} overdue</b><small>Working stock over 30 days – My Boot Stock</small></span><span class="go">&#8250;</span></a>`);
+  $("needs-l").innerHTML = L2.join(""); box.hidden = !L2.length;
+  const t = document.querySelector('.tile[data-mod="boot-stock"]'); let b = t && t.querySelector(".bdg");
+  if (t) { if (late + over) { if (!b) { b = document.createElement("span"); b.className = "bdg"; t.querySelector(".go").before(b); } b.textContent = (late + over) + " to action"; } else if (b) b.remove(); }
+}
 $("login").addEventListener("submit", async e => {
   e.preventDefault();
   const code = $("l-code").value.trim().toUpperCase(), pin = $("l-pin").value.trim(), m = $("l-msg"), b = $("l-go");
@@ -404,19 +462,26 @@ $("login").addEventListener("submit", async e => {
 $("l-forgot").addEventListener("click", e => window.bcxForgotPin($("l-code").value, e.currentTarget));
 $("led-file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importLedger(f); });
 // the newest ledger emailed to the office account and saved to Drive (Google script v2.8+)
+// v1.25: one button gets both - the newest Item Ledger (office copy) and the shared Dispatch Board
 $("led-latest").addEventListener("click", async () => {
-  const b = $("led-latest"), s = ls.get("ct-session"), have = currentLedger();
-  b.disabled = true; ledMsg("Getting the latest ledger...");
+  const b = $("led-latest"), s = ls.get("ct-session"), have = currentLedger(), say = [];
+  if (!navigator.onLine) return ledMsg("No signal. Try again when you have signal, or import a ledger file.", "err");
+  b.disabled = true; ledMsg("Getting the latest data...");
+  const post = body => fetch(api(), {method: "POST", body: JSON.stringify(Object.assign({token: s && s.token}, body)), redirect: "follow"}).then(r => r.json());
   try {
-    const r = await fetch(api(), {method: "POST", body: JSON.stringify({action: "latestLedger", token: s && s.token, have: have && have.kv === 2 && have.file}), redirect: "follow"});
-    const j = await r.json();
-    if (!j.ok) throw new Error(/^LOGIN:/.test(j.error || "") ? "Please log in again." : /Unknown action/i.test(j.error || "") ? "The office ledger needs the Google script updated to v2.8. Import your own copy instead." : j.error);
-    if (!j.name) return ledMsg("There's no office ledger yet. Import your own copy instead.", "err");
-    if (j.same) return ledMsg("You already have the latest ledger.", "ok");
-    const bin = atob(j.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    await importLedger(new File([bytes], j.name));
-  } catch (e) { ledMsg(e instanceof TypeError ? "No signal. Try again when you have signal, or import your own copy." : e.message, "err"); }
-  finally { b.disabled = false; }
+    const j = await post({action: "latestLedger", have: have && have.kv === 2 && have.file});
+    if (!j.ok) throw new Error(/^LOGIN:/.test(j.error || "") ? "Please log in again." : j.error);
+    if (!j.name) say.push("No office ledger yet - import a ledger file.");
+    else if (j.same) say.push("Ledger: you already have the latest.");
+    else { const bin = atob(j.b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); await importLedger(new File([bytes], j.name)); say.push($("led-msg").textContent); }
+  } catch (e) { say.push(e instanceof TypeError ? "Ledger: no signal." : "Ledger: " + e.message); }
+  try {
+    const B = ls.get("sr-board"), j = await post({action: "srBoardGet", have: (B && B.stamp) || ""});
+    if (j.board) { ls.set("sr-board", Object.assign({stamp: j.stamp}, j.board)); say.push("Dispatch Board updated."); }
+    else say.push(j.none ? "Nobody has shared a Dispatch Board yet." : j.same ? "Dispatch Board: already the latest." : "");
+  } catch (e) { say.push("Dispatch Board: couldn't get it now."); }
+  b.disabled = false; renderBoard(); renderNeeds(ls.get("ct-session") || {user: {}});
+  ledMsg(say.filter(Boolean).join(" "), say.some(x => /no signal|couldn't|log in/i.test(x)) ? "err" : "ok");
 });
 window.addEventListener("pageshow", render);   // coming back from an app: refresh login + ledger status
 window.addEventListener("storage", render);

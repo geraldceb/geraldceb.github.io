@@ -184,7 +184,7 @@ footer.bar #share { min-height: 48px; flex: none; }
 
 <!-- v2.17: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark"><div class="title"><span>Boot Recon</span><small>v2.32 · Developed by Gerald Pakree</small></div></div>
+  <div class="mark"><div class="title"><span>Boot Recon</span><small>v2.33 · Developed by Gerald Pakree</small></div></div>
   <div class="status" aria-live="polite">
     <span class="pill" id="pill-checked">0/0 checked</span>
     <span class="pill" id="pill-pages">2 pages</span>
@@ -1495,7 +1495,7 @@ const BCXUsers = (() => {
    One login per phone covers Boot Recon, Fault Tags and Spares Custody: Nav code + PIN checked by the Google script,
    kept for 30 days. Engineers are locked to their own boot; Admin and Stores can pick anyone. */
 (() => {
-  const APP = "BCX Boot Stock Recon", VER = "2.32", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+  const APP = "BCX Boot Stock Recon", VER = "2.33", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
   const g = id => document.getElementById(id);
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -1682,7 +1682,7 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v2.32: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v2.33: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
@@ -1700,6 +1700,81 @@ window.BCX_BACK = {can: () => !document.getElementById("confirm").hidden, go: ()
     navigator.serviceWorker.getRegistration().then(r => r && r.update()).then(() => setTimeout(ask, 6000)).catch(() => {}); };
   document.addEventListener("visibilitychange", check); window.addEventListener("online", check); setInterval(check, 30 * 60e3);
 })();</script>
+<!-- bcx-look v2 (Boot Recon 2.33): the new look - same colours, bigger buttons, a 3-step bar under the header
+     (1 Details & ledger, 2 Check items, 3 Sign & PDF; tap one to jump there) and the engineer's details folded
+     into one line once they're filled in. Nothing about the recon itself changes. -->
+<style>
+header.top .wrap { min-height: 60px; }
+.mark span { color: var(--ink); font: 700 21px/1.1 var(--display); letter-spacing: 0; }
+.top .status .pill { font-size: 13px; }
+header.top .wrap.rsteps { display: grid; }
+header.top .wrap:not(.rsteps) { flex-wrap: nowrap; } header.top .mark { min-width: 0; flex: 1 1 auto; } header.top .mark small { overflow: hidden; text-overflow: ellipsis; } header.top .wrap:not(.rsteps) .status { flex: 0 0 auto; order: 0; margin-left: auto; }
+.top .status .pill { display: none; }
+.rsteps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding-block: 2px 10px; }
+.rsteps button { border: 0; background: none; padding: 0; text-align: left; display: grid; gap: 5px; cursor: pointer; font: 600 13px/1.2 var(--body); color: var(--muted); }
+.rsteps button i { display: block; height: 6px; border-radius: 3px; background: var(--line); }
+.rsteps button.done { color: var(--good); font-weight: 700; } .rsteps button.done i { background: var(--good); }
+.rsteps button.cur { color: var(--accent); font-weight: 700; } .rsteps button.cur i { background: var(--accent); }
+section.step { border-radius: 14px; scroll-margin-top: 150px; }
+.step h2 { font-size: 22px; }
+.btn { min-height: 48px; border-radius: 12px; font-weight: 700; }
+.btn.small { min-height: 40px; border-radius: 10px; }
+.btn.primary.getled, #get-led { min-height: 52px; font-size: 17px; }
+label.import { min-height: 52px; border-radius: 12px; }
+.line { background: var(--surface); border-radius: 14px; border-left-width: 5px; padding: 14px; gap: 10px; }
+.line .desc { font-size: 18px; font-weight: 700; }
+.line .seg { gap: 8px; border: 0; border-radius: 0; overflow: visible; }
+.line .seg button { min-height: 52px; border-radius: 12px; font: 700 16px/1 var(--body); border: 2px solid var(--good); color: var(--good); background: var(--surface); }
+.line .seg button + button { border: 2px solid color-mix(in srgb, var(--poor) 55%, transparent); color: var(--poor); }
+.line .seg button[aria-pressed="true"][data-act="in"] { background: var(--good); color: #fff; border-color: var(--good); }
+.line .seg button[aria-pressed="true"][data-act="out"] { background: var(--poor); color: #fff; border-color: var(--poor); }
+.line .seg button[data-act="in"]::before { content: "\2713  "; } .line .seg button[data-act="out"]::before { content: "\2715  "; }
+.ptoggle { min-height: 48px; border-radius: 12px; font-weight: 700; }
+label.act { min-height: 52px; border-radius: 12px; font-size: 15px; font-weight: 700; }
+.filters button, #filters button { min-height: 44px; }
+#find { min-height: 52px; font-size: 17px; border-radius: 12px; }
+.line select, .line input[type=text], .line input[type=date], .line input[type=number] { min-height: 48px; font-size: 16px; }
+footer.bar .btn.primary { min-height: 56px; font-size: 18px; border-radius: 12px; padding-inline: 24px; }
+footer.bar #share { min-height: 56px; border-radius: 12px; }
+.engsum { display: flex; align-items: center; gap: 10px; font-size: 16px; } .engsum span { flex: 1; min-width: 0; } .engsum b { display: block; font-size: 18px; }
+.engsum .btn { flex: none; min-height: 44px; }
+section.step.folded .field, section.step.folded .grid2, section.step.folded #eng-card { display: none !important; }
+</style>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var top = document.querySelector("header.top"), s1 = $("h1") && $("h1").closest("section"), s2 = $("h2") && $("h2").closest("section"), s3 = $("h4") && $("h4").closest("section");
+  if (!top || !s1 || !s2 || !s3) return;
+  var bar = document.createElement("div"); bar.className = "wrap rsteps";
+  bar.innerHTML = '<button type="button" data-go="1"><i></i>1 Details &amp; ledger</button><button type="button" data-go="2"><i></i><span>2 Check items <b id="rs-n"></b></span></button><button type="button" data-go="3"><i></i>3 Sign &amp; PDF</button>';
+  top.appendChild(bar);
+  bar.addEventListener("click", function (e) { var b = e.target.closest("[data-go]"); if (!b) return; ({1: s1, 2: s2, 3: s3})[b.dataset.go].scrollIntoView({behavior: "smooth", block: "start"}); });
+  // the engineer's details folded into one line
+  var sum = document.createElement("div"); sum.className = "engsum"; sum.hidden = true;
+  sum.innerHTML = '<span id="engsum-t"></span><button type="button" class="btn small" id="engsum-ch">Change</button>';
+  $("h1").after(sum); var editing = false;
+  $("engsum-ch").onclick = function () { editing = true; paint(); var f = $("f-eng"); if (f && !f.readOnly) f.focus(); };
+  function val(id) { var f = $(id); return f ? String(f.value || "").trim() : ""; }
+  function paint() {
+    var eng = val("f-eng"), code = val("f-code"), mgr = val("f-mgr"), ready = !!(eng && code && mgr), fold = ready && !editing;
+    if (s1.classList.contains("folded") !== fold) {   // keep what's on screen where it is (e.g. after coming back from the camera)
+      var anchor = null, y0 = 0; if (scrollY > 50) { var ls = document.querySelectorAll(".line"); for (var i = 0; i < ls.length; i++) { var r = ls[i].getBoundingClientRect(); if (r.bottom > 140) { anchor = ls[i]; y0 = r.top; break; } } }
+      s1.classList.toggle("folded", fold); sum.hidden = !fold;
+      if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - y0);
+    }
+    if (fold) { var d = val("f-date"), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d);
+      $("engsum-t").innerHTML = "<b></b>"; $("engsum-t").firstChild.textContent = eng;
+      $("engsum-t").appendChild(document.createTextNode(code + " · Manager " + mgr + (m ? " · " + m[3] + "/" + m[2] : ""))); }
+    var p = $("pill-checked"), mt = /(\d+)\/(\d+)/.exec(p ? p.textContent : ""), n = mt ? +mt[2] : 0, done = mt ? +mt[1] : 0;
+    if ($("rs-n")) $("rs-n").textContent = n ? done + "/" + n : "";
+    var st1 = ready && n > 0, st2 = st1 && n > 0 && done === n, bs = bar.querySelectorAll("button");
+    bs[0].className = st1 ? "done" : "cur"; bs[1].className = st2 ? "done" : st1 ? "cur" : ""; bs[2].className = st2 ? "cur" : "";
+  }
+  ["f-eng", "f-code", "f-mgr", "f-date"].forEach(function (id) { var f = $(id); if (f) { f.addEventListener("change", paint); f.addEventListener("blur", function () { setTimeout(function () { if (!s1.contains(document.activeElement)) { editing = false; paint(); } }, 150); }); } });
+  var p = $("pill-checked"); if (p) new MutationObserver(paint).observe(p, {childList: true, characterData: true, subtree: true});
+  paint(); setTimeout(paint, 300); setTimeout(paint, 1500);
+})();
+</script>
 <!-- bcx-return v1: when the phone closes the app while the camera is open (Android does this when it runs short of memory),
      the app reopens at the top and the photo is lost. Remember where the person was when they tapped Camera / Gallery; if the
      page then starts fresh instead of getting the photo back, take them back to that item and say so. Costs nothing otherwise. -->
