@@ -247,11 +247,26 @@ table.ht td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-a
 .itemhint { font-weight: 700; color: var(--red, #D7262C); margin: 8px 0 4px; font-size: 14px; }
 /* v2.12: boot notes under each spare */
 .boot.lb { margin: 0 0 4px 22px; padding: 4px 8px; font-size: 12px; }
-</style><style id="pagestyle">#b-new { flex: 2 1 auto; min-height: 56px; font-size: 18px; } #b-hist, #b-kds { min-height: 56px; }
+</style><style id="pagestyle">/* v2.23: new look for a new request - step bar, bigger call rows, the Send button stays at the bottom of the screen */
+#app, #v-new, #v-new .card { min-width: 0; } #v-new { grid-template-columns: minmax(0, 1fr); }
+.srsteps { margin-top: 2px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.srsteps span { display: grid; gap: 5px; font: 600 13px/1.2 var(--body); color: var(--muted); } .srsteps i { display: block; height: 6px; border-radius: 3px; background: var(--line); }
+.srsteps .done { color: var(--good); font-weight: 700; } .srsteps .done i { background: var(--good); } .srsteps .cur { color: var(--accent); font-weight: 700; } .srsteps .cur i { background: var(--accent); }
+#v-new h2 { font-size: 22px; }
+.call { min-height: 76px; padding: 12px 14px; border-radius: 14px; gap: 4px; } .call .h { flex-wrap: wrap; } .call .so { font-size: 14px; } .call .st { font-size: 18px; font-weight: 700; } .call .m { font-size: 14px; }
+.call.sel { border-width: 3px; }
+.calls { max-height: none; }
+.cblock { border-radius: 14px; } .sline { border-radius: 12px; padding: 12px; } .sline .d { font-size: 17px; }
+.qbox button { min-width: 44px; min-height: 44px; }
+.tabs button { min-height: 44px; padding: 10px 14px; font-size: 15px; }
+.sendbar { position: sticky; bottom: 0; z-index: 4; background: var(--bg); padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); margin-bottom: -10px; }
+.sendbar .btn { min-height: 56px; font-size: 17px; } .sendbar .btn.primary { flex: 2 1 auto; font-size: 18px; }
+.mark small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52vw; display: block; }
+#b-new { flex: 2 1 auto; min-height: 56px; font-size: 18px; } #b-hist, #b-kds { min-height: 56px; }
 </style></head><body>
 <div id="gate" hidden><div class="box"><b style="font:700 20px/1.2 var(--display)">Spares Request</b><p class="small" style="margin:0">Log in on the BCX Field Apps page first. The same login works here.</p><a class="btn primary" href="../">Go to BCX Field Apps</a></div></div>
 <header class="top"><div class="wrap"><a class="bcx-home" href="../" aria-label="Back to BCX Field Apps" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg></a>
-  <div class="mark"><b>Spares Request</b><small id="sub">v2.22 · Developed by Gerald Pakree</small></div><span class="sig" id="sig">● Online</span></div></header>
+  <div class="mark"><b>Spares Request</b><small id="sub">v2.23 · Developed by Gerald Pakree</small></div><span class="sig" id="sig">● Online</span></div></header>
 <main class="wrap" id="app" hidden>
   <section id="v-list" style="display:grid;gap:14px">
     <div class="card">
@@ -278,7 +293,7 @@ table.ht td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-a
   <section id="v-view" hidden style="display:grid;gap:14px"></section>
   <section id="v-hist" hidden style="display:grid;gap:14px"></section>
   <input type="file" id="fmx-file" accept="image/*" hidden>
-  <div class="foot">Spares Request v2.22 · Developed by Gerald Pakree</div>
+  <div class="foot">Spares Request v2.23 · Developed by Gerald Pakree</div>
 </main>
 <div id="kds" hidden></div>
 <div id="kset" hidden></div>
@@ -436,7 +451,7 @@ if (typeof module !== "undefined") module.exports = XLSX_MINI;
    - Dispatch Board (calls) and the Item list are downloaded and kept on the phone; the Item Ledger is the one all apps share.
    - Stores: a kitchen-style big screen (New / Picking / Ready), printing on a slip printer (80 / 58 mm) or the A4 form.
    - GL prints are always the A4 "SPARES REQUEST" form, 4 slips per page. */
-const VER = "2.22", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
+const VER = "2.23", DEFAULT_API = "https://script.google.com/macros/s/AKfycbwK3-Ej0kNh2fcjlgO6FhNUYcybby3LQ3CpRshHvkiQV1Vx1vB6iPePfHTfnXkop3mz/exec";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
@@ -880,6 +895,9 @@ function renderForm() {
   const lead = isLead(), editing = !!F.edit, whose = F.engineer === me().code ? "your" : "his";
   F.calls = F.calls || {};
   let h = "";
+  // v2.23: new look - where you are: 1 Call, 2 Spares, 3 Check & send
+  if (!editing) { const s1 = !!(F.call || F.lines.length), s2 = F.lines.length > 0, cls = (done, cur) => done ? "done" : cur ? "cur" : "";
+    h += `<div class="srsteps"><span class="${cls(s1, !s1)}"><i></i>1 Call</span><span class="${cls(s2, s1 && !s2)}"><i></i>2 Spares${F.lines.length ? " · " + F.lines.reduce((n, l) => n + (Number(l.qty) || 1), 0) : ""}</span><span class="${cls(false, s2)}"><i></i>3 Check &amp; send</span></div>`; }
   if (editing) h += `<div class="card"><h2>Edit request <span class="aside mono">${esc(F.edit)}</span></h2><div class="fill"><span>Engineer</span><b>${esc(nameOf(F.engineer))}</b></div></div>`;
   else if (lead) h += `<div class="card"><h2>Engineer</h2><select class="f" id="f-eng"><option value="">Choose the engineer...</option>${people().filter(u => u.role === "ENG" || u.gl || u.code === me().code).map(u => `<option value="${esc(u.code)}"${F.engineer === u.code ? " selected" : ""}>${esc(u.name)} (${esc(u.code)})</option>`).join("")}</select></div>`;
   if (F.engineer) {
@@ -894,7 +912,7 @@ function renderForm() {
       h += `<div class="card"><div class="row"><span class="lbl">Urgent</span><span class="seg" id="f-urg"><button type="button" data-u="0" aria-pressed="${!F.urgent}">No</button><button type="button" data-u="1" aria-pressed="${F.urgent}" ${F.urgent ? 'style="background:var(--poor);color:#fff"' : ""}>Yes</button></span></div>
         <label class="lbl">Note for the GL / stores (optional)<textarea class="f" id="f-note" maxlength="300">${esc(F.note)}</textarea></label></div>`;
       if (editing) h += `<div class="row"><button class="btn grow" id="f-cancel">Back</button>${isGL() && F.status === "GL" ? `<button class="btn grow" id="f-save">Save</button><button class="btn good grow" id="f-send"${canSend ? "" : " disabled"}>Save and send to stores</button>` : `<button class="btn primary grow" id="f-save"${canSend ? "" : " disabled"}>${F.status === "NEW" || F.status === "PICKING" ? "Save – stores get the new slip" : "Save changes"}</button>`}</div>${F.status === "NEW" || F.status === "PICKING" ? `<div class="small" style="margin-top:6px">This request is already at stores${F.status === "PICKING" ? " and being picked" : ""}. Saving sends it back to them as <b>AMENDED</b> – their screen beeps and prints the new slip.</div>` : ""}`;
-      else h += `<div class="row"><button class="btn grow" id="f-clear">Start again</button><button class="btn primary grow" id="f-send"${canSend ? "" : " disabled"}>${lead ? "Send to stores" : "Send to Group Leader"}</button></div>
+      else h += `<div class="row sendbar"><button class="btn grow" id="f-clear">Start again</button><button class="btn primary grow" id="f-send"${canSend ? "" : " disabled"}>${lead ? "Send to stores" : "Send to Group Leader"}</button></div>
         ${lead ? "" : `<div class="small" style="text-align:center">Emergency? <button type="button" class="btn small ghost" id="f-emerg"${canSend ? "" : " disabled"}>Send straight to stores</button> (the GLs are told)</div>`}
         <div class="small" style="text-align:center">${online() ? "Sending needs signal. You'll see “Sent” with a request number when it's through." : '<b style="color:var(--poor)">No signal: you can fill this in, but it can only be sent when you have signal.</b>'}</div>`;
     }
@@ -921,7 +939,7 @@ function callBlock(g, gi, whose, editing) {
 function pickerCard(nCalls) {
   const mine = engCalls(F.engineer), list = F.q ? searchCalls(F.q) : mine, oth = F.q || !F.others ? [] : otherCalls(F.engineer), whose = F.engineer === me().code ? "Your" : esc(nameOf(F.engineer)) + "'s";
   const tabs = [["", "Dispatch Board"], ["fmx", "FMX screenshot"], ["man", "Type the call"], ["nocall", "No call"], ["boot", "Boot stock"]];
-  let h = `<div class="card"><h2>${nCalls ? "Which other call?" : "1. Which call?"} ${nCalls ? '<button type="button" class="btn small" id="f-backcall">Back to the spares</button>' : ""}</h2>
+  let h = `<div class="card"><h2>${nCalls ? "Which other call?" : "Pick the call you need spares for"} ${nCalls ? '<button type="button" class="btn small" id="f-backcall">Back to the spares</button>' : ""}</h2>
     <div class="tabs" id="f-mode">${tabs.map(([k, l]) => `<button type="button" data-m="${k}" aria-pressed="${(F.mode || "") === k}">${l}</button>`).join("")}</div>`;
   if (!F.mode) h += `<div class="status" style="padding:7px 10px"><div>${boardLine()}</div></div>
     ${board() ? `<input class="f" id="f-q" type="search" placeholder="Search the whole board – SO, site, ref, engineer..." value="${esc(F.q)}" autocomplete="off">
@@ -1686,7 +1704,7 @@ if ("serviceWorker" in navigator) window.addEventListener("load", () => navigato
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v2.22: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v2.23: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
