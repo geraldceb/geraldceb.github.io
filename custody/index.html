@@ -190,7 +190,7 @@ body.has-scanbar main { padding-bottom: 100px; }
 
 <!-- v4.11: cleaner header - no BCX logo (it stays on the home page only); module name, version and "Developed by" -->
 <header class="top"><div class="wrap">
-  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.33</span> · Developed by Gerald Pakree</small></div></div>
+  <div class="mark" id="home-link"><div class="title"><span>Spares Custody</span><small>v<span class="ver">4.34</span> · Developed by Gerald Pakree</small></div></div>
 </div></header>
 
 <main class="wrap">
@@ -369,6 +369,11 @@ body.has-scanbar main { padding-bottom: 100px; }
       <b>Cancel this trail?</b>
       <div class="small">For duplicates or trails started by mistake. It stays in the log marked CANCELLED, and its items are freed so they can go on another trail. This can't be undone.</div>
       <input id="x-reason" placeholder="Reason, e.g. Duplicate of CT-DBN-..." autocomplete="off">
+      <!-- v4.34: optional proof - a screenshot or photo, kept with the trail and put in the cancellation PDF -->
+      <div class="field"><span class="lbl">Proof (optional): a screenshot or photo, up to 3</span>
+        <div class="row" style="flex-wrap:nowrap"><label class="import" style="min-height:46px;flex:1">Take photo<input type="file" id="x-photo" accept="image/*" capture="environment"></label>
+        <label class="import" style="min-height:46px;flex:1">Screenshot / gallery<input type="file" id="x-photo-g" accept="image/*" multiple></label></div>
+        <div class="thumbs" id="x-thumbs"></div></div>
       <div class="row"><button class="btn primary" id="x-go">Cancel the trail</button><button class="btn" id="x-no">Keep it</button></div>
       <div class="msg" id="x-msg"></div>
     </div>
@@ -13635,7 +13640,7 @@ const BCXUsers = (() => {
 })();
 </script>
 <script>
-const APP_VERSION = "4.33";
+const APP_VERSION = "4.34";
 /* v4.12: the ledger keeps only boots and the branch maintenance stock (MAINT_...), so a whole-branch ledger works. */
 /* v4.11: "Posted" on a collection is picked from a calendar (date) and a clock (time) instead of typed - only on
    issues typed in by hand; an issue picked from the ledger keeps Nav's date, locked;
@@ -13860,13 +13865,45 @@ async function submitReturned() {
     else msg("rt-msg", /Unknown action/i.test(e.message) ? "This needs the Google script updated to v2.26." : esc(e.message), "err");
   } finally { $("rt-go").disabled = false; }
 }
+// v4.34: proof pictures for a cancel, and a cancellation PDF (with the pictures behind it) kept in the trail's folder
+let XPROOF = [];
+function xThumbs() { $("x-thumbs").innerHTML = XPROOF.map((ph, n) => `<figure><img alt="Proof ${n + 1}" src="data:image/jpeg;base64,${ph}"><button data-xdel="${n}" aria-label="Remove picture">&times;</button></figure>`).join(""); }
+async function xAdd(e) { const fs = [...e.target.files]; e.target.value = "";
+  for (const f of fs) { if (XPROOF.length >= 3) { msg("x-msg", "Up to 3 pictures.", "warn"); break; }
+    try { XPROOF.push(await imageToB64(f, 1600, 0.8)); xThumbs(); msg("x-msg", ""); } catch (er) { msg("x-msg", esc(er.message), "err"); } } }
+async function cancelPdf(t, items, reason, proofs) {
+  const {PDFDocument, StandardFonts, rgb} = PDFLib, doc = await PDFDocument.create(), f = await doc.embedFont(StandardFonts.Helvetica), fb = await doc.embedFont(StandardFonts.HelveticaBold);
+  const W = 595.28, H = 841.89, M = 42, ink = rgb(.11, .1, .1), grey = rgb(.42, .4, .38), red = rgb(.82, .14, .11);
+  let pg = doc.addPage([W, H]), y = H - M;
+  const tx = (s, x, yy, o = {}) => pg.drawText(String(s == null ? "" : s), {x, y: yy, size: o.size || 10, font: o.bold ? fb : f, color: o.color || ink});
+  const wrap = (s, w, size, font = f) => { const out = []; String(s).split(/\s+/).forEach(wd => { const L = out.length ? out[out.length - 1] + " " + wd : wd; if (out.length && font.widthOfTextAtSize(L, size) <= w) out[out.length - 1] = L; else out.push(wd); }); return out; };
+  tx("BCX Spares Custody", M, y, {bold: true, size: 11, color: grey}); y -= 26;
+  tx("Trail cancelled", M, y, {bold: true, size: 22, color: red}); y -= 24;
+  tx(t.ref, M, y, {bold: true, size: 13}); y -= 22;
+  const rows = [["Type", t.type === "OUT" ? "Outbound (office collect)" : "Return"], ["Booked to", `${t.bookedToName || ""} (${t.bookedTo || ""})`], ["Held by", t.currentHolderName || ""], ["Started", String(t.created || "").slice(0, 16)], t.navDoc ? ["Nav document", t.navDoc] : null,
+    ["Cancelled by", `${me().name} (${me().code})`], ["Cancelled on", new Date().toLocaleString("en-ZA")]].filter(Boolean);
+  rows.forEach(([k, v]) => { tx(k, M, y, {color: grey}); tx(v, M + 110, y); y -= 16; });
+  y -= 6; tx("Reason", M, y, {bold: true}); y -= 15; wrap(reason, W - 2 * M, 11).forEach(l => { tx(l, M, y, {size: 11}); y -= 15; });
+  y -= 8; tx(`Items (${items.length}) - freed so they can go on another trail`, M, y, {bold: true}); y -= 15;
+  for (const it of items) { if (y < M + 40) { pg = doc.addPage([W, H]); y = H - M; }
+    tx(`${it.description || it.itemNo}`.slice(0, 70), M, y, {size: 9.5}); tx(`${it.itemNo || ""} · S/N ${it.serial || "-"} · Tag ${it.tag || "-"}`.slice(0, 60), M + 300, y, {size: 8.5, color: grey}); y -= 13; }
+  y -= 10; if (y < M + 30) { pg = doc.addPage([W, H]); y = H - M; }
+  tx(proofs.length ? `Proof: ${proofs.length} picture${proofs.length === 1 ? "" : "s"} on the following page${proofs.length === 1 ? "" : "s"}.` : "No proof picture was added.", M, y, {size: 9.5, color: grey});
+  for (let i = 0; i < proofs.length; i++) { try { const im = await doc.embedJpg(Uint8Array.from(atob(proofs[i]), c => c.charCodeAt(0))); const p2 = doc.addPage([W, H]);
+    p2.drawText(`${t.ref} - cancellation proof ${i + 1} of ${proofs.length}`, {x: M, y: H - M, size: 10, font: fb, color: ink});
+    const k = Math.min((W - 2 * M) / im.width, (H - 2 * M - 24) / im.height); p2.drawImage(im, {x: (W - im.width * k) / 2, y: H - M - 18 - im.height * k, width: im.width * k, height: im.height * k}); } catch (e) {} }
+  doc.setTitle(`${t.ref} cancelled`); doc.setAuthor("BCX Spares Custody");
+  const b = await doc.save(); let bin = ""; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(bin);
+}
 async function submitCancel() {
   const t = TRAIL.trail, reason = $("x-reason").value.trim();
   if (!reason) return msg("x-msg", "Give a reason, for example: Duplicate of CT-DBN-...", "err");
   $("x-go").disabled = true; msg("x-msg", '<span class="spinner"></span> Cancelling...');
-  try { const res = await api("cancelTrail", {ref: t.ref, reason}); takenDropRef(t.ref); TRAIL = {trail: res.trail, items: res.items, hops: res.hops}; renderTrail(); msg("tv-msg", "Trail cancelled. Its items can go on another trail now.", "ok"); }
+  let payload = {ref: t.ref, reason};
+  try { payload = {ref: t.ref, reason, proofs: XPROOF.slice(), pdf: await cancelPdf(t, TRAIL.items || [], reason, XPROOF)}; } catch (e) { console.warn("cancel PDF", e); }
+  try { const res = await api("cancelTrail", payload); takenDropRef(t.ref); XPROOF = []; xThumbs(); TRAIL = {trail: res.trail, items: res.items, hops: res.hops}; renderTrail(); msg("tv-msg", "Trail cancelled. Its items can go on another trail now.", "ok"); }
   catch (e) {
-    if (e instanceof Offline) { queueAdd({kind: "cancel", payload: {ref: t.ref, reason}, label: `Cancel ${t.ref}`}); $("tv-cancelbox").hidden = true; msg("tv-msg", "No signal. The cancel is saved on this phone and sent when there is signal.", "warn"); }
+    if (e instanceof Offline) { queueAdd({kind: "cancel", payload, label: `Cancel ${t.ref}`}); XPROOF = []; xThumbs(); $("tv-cancelbox").hidden = true; msg("tv-msg", "No signal. The cancel is saved on this phone and sent when there is signal.", "warn"); }
     else msg("x-msg", /Unknown action/i.test(e.message) ? "This needs the Google script updated to v2.11." : esc(e.message), "err");
   } finally { $("x-go").disabled = false; }
 }
@@ -15234,7 +15271,7 @@ function renderTrail() {
   }).join("");
   $("tv-found").hidden = true; $("tv-cancelbox").hidden = true;
   $("tv-cancelled").hidden = t.status !== "CANCELLED" && !t.returned;
-  $("tv-cancelled").innerHTML = t.status === "CANCELLED" ? `<b>Cancelled.</b> ${esc(t.cancelled || "")}` : t.returned ? `<b>Returned to stores.</b> ${esc(t.returned)}` : "";
+  $("tv-cancelled").innerHTML = t.status === "CANCELLED" ? `<b>Cancelled.</b> ${esc(t.cancelled || "")}${t.cancelPdf ? ` <a href="${esc(t.cancelPdf)}" target="_blank" rel="noopener">Cancellation PDF</a>` : ""}` : t.returned ? `<b>Returned to stores.</b> ${esc(t.returned)}` : "";
   // v4.20: an outbound trail with a storeman can be closed as returned to stores (Stores / Admin)
   const holderU = users().find(u => u.code === t.currentHolder);
   $("tv-ret").hidden = !(t.type === "OUT" && t.status === "OPEN" && holderU && holderU.role === "STORES" && (me().role === "STORES" || me().role === "ADMIN")); $("tv-retbox").hidden = true;
@@ -15316,7 +15353,9 @@ function init() {
   PADS.g = SigPad($("g-sig")); PADS.r = SigPad($("r-sig")); PADS.c = SigPad($("c-sig")); PADS.f = SigPad($("f-sig"));
   $("tv-items").addEventListener("click", e => { const l = e.target.dataset.found; if (l != null) openFound(Number(l)); });
   $("fd-from").onchange = foundVis; $("fd-go").onclick = submitFound; $("fd-no").onclick = () => { $("tv-found").hidden = true; FOUND = null; };
-  $("tv-cancel").onclick = () => { $("tv-cancelbox").hidden = false; $("x-reason").value = ""; msg("x-msg", ""); $("x-reason").focus(); };
+  $("tv-cancel").onclick = () => { $("tv-cancelbox").hidden = false; $("x-reason").value = ""; XPROOF = []; xThumbs(); msg("x-msg", ""); $("x-reason").focus(); };
+  $("x-photo").onchange = xAdd; $("x-photo-g").onchange = xAdd;
+  $("x-thumbs").onclick = e => { const b = e.target.closest("[data-xdel]"); if (b) { XPROOF.splice(+b.dataset.xdel, 1); xThumbs(); } };
   $("x-no").onclick = () => { $("tv-cancelbox").hidden = true; }; $("x-go").onclick = submitCancel;
   $("tv-ret").onclick = () => { $("tv-retbox").hidden = false; $("rt-note").value = ""; msg("rt-msg", ""); $("rt-note").focus(); };
   $("rt-no").onclick = () => { $("tv-retbox").hidden = true; }; $("rt-go").onclick = submitReturned;
@@ -15597,7 +15636,7 @@ window.BCX_BACK = {can: () => !!SESSION && !!current && current !== "v-home" && 
   setInterval(upd, 800); upd();
 })();
 </script>
-<script>/* v4.33: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
+<script>/* v4.34: the app opens straight from the phone's saved copy. When a newer version has been downloaded in the background, offer it. */
 (function () { if (!("serviceWorker" in navigator)) return; let shown = false;
   const bar = () => { if (shown || !document.body) return; shown = true; const d = document.createElement("div"); d.id = "bcx-upd"; d.setAttribute("role", "status");
     d.style.cssText = "position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:560px;margin:0 auto;background:#1D1A1A;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;font:500 15px/1.3 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)";
